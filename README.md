@@ -1,4 +1,4 @@
-# ![Thordinnx](images/icon.png) Thordinnx
+# <img src="images/icon.png" alt="" width="40" height="40" align="top"> Thordinnx
 
 *Solo practice for Dragonsong's Reprise (Ultimate), phase 2*
 
@@ -16,17 +16,20 @@ While simulating:
 
 ## Installation
 
-1. In game, open `/xlsettings` → **Experimental**.
-2. Under **Custom Plugin Repositories**, paste this link, tick the box next to it and press **Save**:
+**Plugin repository link:** [`https://raw.githubusercontent.com/YousifAlSaeed/thordinnx/main/pluginmaster.json`](https://raw.githubusercontent.com/YousifAlSaeed/thordinnx/main/pluginmaster.json)
 
-   ```
-   https://raw.githubusercontent.com/YousifAlSaeed/thordinnx/main/pluginmaster.json
-   ```
+This link is for Dalamud, not for your browser: opening it only shows a page of text. Copy it (the copy button on the box below, or right-click the link → Copy link) and paste it in game:
 
-3. Open `/xlplugins`, search for **Thordinnx** and press **Install**.
+```
+https://raw.githubusercontent.com/YousifAlSaeed/thordinnx/main/pluginmaster.json
+```
+
+1. In game, type `/xlsettings` and open the **Experimental** tab.
+2. Under **Custom Plugin Repositories**, paste the link into the empty row, press **+**, make sure the box next to it is ticked, then press **Save and Close**.
+3. Type `/xlplugins`, search for **Thordinnx** and press **Install**.
 4. Go to any Inn room and type `/thordinnx`.
 
-Updates arrive through Dalamud like any other plugin.
+Updates arrive through Dalamud like any other plugin. You can see every version on the [Releases page](https://github.com/YousifAlSaeed/thordinnx/releases).
 
 
 ## Currently implemented
