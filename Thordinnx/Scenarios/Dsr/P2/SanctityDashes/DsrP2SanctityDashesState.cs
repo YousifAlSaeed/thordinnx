@@ -14,21 +14,21 @@ public enum SwordPick
     NoSword,
 }
 
-public readonly record struct Brightorb(Vector3 Position, float DroppedAt, float ExplodesAt, string Side);
+public readonly record struct Brightorb(Vector3 Position, float LandsAt, float ExplodesAt, string Side);
 
-// Ser Zephirin lands on any of the eight spots; the side away from him and the side toward him each
-// get one paladin, who dashes out to the wall ahead of that side and back along it, dropping orbs.
-// Both paladins turn the same way. Thordan and the Eye sit on the two spots a quarter turn from
-// Zephirin. Two players get the one-sword and two-swords markers; one sword goes away from Zephirin.
+// The paladins start 5y west and east of the middle and both turn the same way. Each makes three
+// dashes, the first out to the wall and two more across it 112.5° at a time, ending on its side's
+// spot; three Brightspheres land on each dash and go off in the order they landed. Ser Zephirin
+// stands at the "toward" spot, Thordan gazes from just past the "away" spot and the Eye opens 225°
+// round from him. Two players get the one- and two-sword markers; one sword goes away.
 public sealed class DsrP2SanctityDashesState
 {
-    public const float DashStart = 14.5f;
-    public const float OrbSpacing = 9f;
-    public const float OrbInterval = 2.0f;
-    public const float OrbFuse = 2.5f;
+    public const float FirstOrb = 21.24f;
+    public const float OrbFuse = 1.72f;
+    private static readonly float[] Lands = [0f, 0.50f, 0.86f, 1.67f, 1.98f, 2.44f, 3.21f, 3.67f, 3.67f];
 
-    public float Zephirin { get; }
     public int Turn { get; }
+    public float Zephirin { get; }
     public float Thordan { get; }
     public Direction Eye { get; }
     public PartyRole OneSword { get; }
@@ -38,12 +38,10 @@ public sealed class DsrP2SanctityDashesState
 
     public DsrP2SanctityDashesState(Rng rng, PartyRole playerRole, DsrP2SanctityDashesStateOverrides overrides)
     {
-        var zephirin = overrides.Zephirin ?? rng.NextDirection();
-        Zephirin = Norm(zephirin.RadiansFromNorth * 180f / MathF.PI);
         Turn = overrides.Clockwise is { } cw ? (cw ? 1 : -1) : rng.NextSign();
-        var eyeSide = rng.NextBool() ? 90f : -90f;
-        Eye = new Direction((Zephirin + eyeSide) * MathF.PI / 180f);
-        Thordan = Norm(Zephirin - eyeSide);
+        Zephirin = SideBearing("toward");
+        Thordan = SideBearing("away");
+        Eye = new Direction(Norm(Thordan + 225f) * MathF.PI / 180f);
 
         var forced = overrides.Pick.Resolve(playerRole).ToDictionary(p => p.Role, p => p.Value);
         var order = rng.Shuffle(Enum.GetValues<PartyRole>()).ToList();
@@ -65,37 +63,24 @@ public sealed class DsrP2SanctityDashesState
         foreach (var sd in new[] { "away", "toward" })
         {
             var g = SideBearing(sd);
-            var beta = g + Turn * 65f;
-            Vector3[] path = [At(3f, beta), At(21f, beta), At(21f, g + Turn * 5f)];
-            float walked = 0f, next = 0f;
-            for (var i = 0; i < path.Length - 1; i++)
-            {
-                var length = Vector3.Distance(path[i], path[i + 1]);
-                while (next <= walked + length + 1e-3f)
-                {
-                    var at = Vector3.Lerp(path[i], path[i + 1], (next - walked) / length);
-                    var dropped = DashStart + next / OrbSpacing * OrbInterval;
-                    orbs.Add(new Brightorb(at, dropped, dropped + OrbFuse, sd));
-                    next += OrbSpacing;
-                }
-                walked += length;
-            }
+            var start = At(5f, g + Turn * 45f);
+            var wall1 = At(21f, g - Turn * 225f);
+            var wall2 = At(21f, g - Turn * 112.5f);
+            var wall3 = At(21f, g);
+            Vector3[] spots =
+            [
+                start, Vector3.Lerp(start, wall1, 0.5f), wall1,
+                Vector3.Lerp(wall1, wall2, 1f / 3f), Vector3.Lerp(wall1, wall2, 2f / 3f), wall2,
+                Vector3.Lerp(wall2, wall3, 1f / 3f), Vector3.Lerp(wall2, wall3, 2f / 3f), wall3,
+            ];
+            for (var i = 0; i < spots.Length; i++)
+                orbs.Add(new Brightorb(spots[i], FirstOrb + Lands[i], FirstOrb + Lands[i] + OrbFuse, sd));
         }
-        Orbs = orbs.OrderBy(o => o.DroppedAt).ToList();
+        Orbs = orbs.OrderBy(o => o.LandsAt).ToList();
     }
 
-    public float SideBearing(string side) => side == "away" ? Norm(Zephirin + 180f) : Zephirin;
+    // The paladin that starts west ends on the "away" spot, the one that starts east on "toward".
+    public float SideBearing(string side) => Norm((side == "away" ? 270f : 90f) - Turn * 45f);
 
-    public float PaladinStart(string side) => SideBearing(side) + Turn * 65f;
-
-    // The orbs along the wall, in the order they go off.
-    public IReadOnlyList<Brightorb> WallOrbs(string side) => Orbs.Where(o => o.Side == side && o.Position.Length() > 15f).ToList();
-
-    // The wall orb a side waits on first: the one nearest a short premove the paladins' way.
-    public int FirstWallOrb(string side)
-    {
-        var wall = WallOrbs(side);
-        var premove = Norm(SideBearing(side) + Turn * 20f);
-        return wall.Select((o, i) => (i, d: MathF.Abs(((DegreesOf(o.Position) - premove) % 360f + 540f) % 360f - 180f))).OrderBy(x => x.d).First().i;
-    }
+    public float PaladinStart(string side) => Norm(SideBearing(side) + Turn * 45f);
 }

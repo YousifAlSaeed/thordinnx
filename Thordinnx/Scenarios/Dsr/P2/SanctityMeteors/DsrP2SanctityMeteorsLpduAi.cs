@@ -13,8 +13,8 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
 {
     public string Name => "LPDU: pairs on cardinals, meteor role out, Prey clockwise";
 
-    private const float PairRadius = 13f;
-    private const float RunWall = 19.3f;
+    private const float PairRadius = 10f;
+    private const float RunWall = 18.3f;
 
     private DsrP2SanctityMeteorsState state = null!;
     private Dictionary<PartyRole, TowerSpot> first = new();
@@ -26,21 +26,20 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
         var ai = new AiManager(world);
 
         ai.Move(0.3f, () => ByRole(PairOnYourCardinal), jitter: 0.1f);
-        ai.Move(9.1f, () => ByRole(LeaveTheIceForYourFirstTower), jitter: 0.1f);
-        ai.Move(13.0f, () => ByRole(StandInYourFirstTower), jitter: 0.1f);
-        for (var t = 16.2f; t < 28.5f; t += 0.25f)
+        ai.Move(8.85f, () => ByRole(StandInYourFirstTower), jitter: 0.1f);
+        for (var t = 13.2f; t < 25.0f; t += 0.25f)
         {
             var now = t;
             ai.Move(t, () => ByRole(role => state.Preys.Contains(role) ? MeteorRun(role, now) : null), jitter: 0f);
         }
-        for (var t = 22.4f; t < 27.0f; t += 0.3f)
+        for (var t = 15.6f; t < 21.0f; t += 0.3f)
         {
             var now = t;
             ai.Move(t, () => ByRole(role => AlongTheWallToYourSecondTower(role, now)), jitter: 0f);
         }
-        ai.Move(27.0f, () => ByRole(InsideReadyToRideTheKnockback), jitter: 0.05f);
-        ai.Kbi(29.0f, Enum.GetValues<PartyRole>().Where(r => first[r].Radius > 10f).ToList());
-        ai.Move(31.0f, () => ByRole(SecondTowerSpot), jitter: 0.1f);
+        ai.Move(20.0f, () => ByRole(InsideReadyToRideTheKnockback), jitter: 0.05f);
+        ai.Kbi(22.3f, Enum.GetValues<PartyRole>().Where(r => first[r].Radius > 10f).ToList());
+        ai.Move(24.9f, () => ByRole(SecondTowerSpot), jitter: 0.1f);
     }
 
     private Dictionary<PartyRole, TowerSpot> DealFirstTowers()
@@ -84,12 +83,6 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
         return At2(PairRadius, c) + At2(0.6f, c + (IsSupport(role) ? 90f : -90f));
     }
 
-    private Vector2? LeaveTheIceForYourFirstTower(PartyRole role)
-    {
-        var tower = first[role];
-        return tower.Radius > 10f ? At2(16.5f, state.Cardinal[role] + 0.5f * Math.Sign(((tower.Bearing - state.Cardinal[role]) % 360f + 540f) % 360f - 180f) * 20f) : At2(3f, state.Cardinal[role]);
-    }
-
     private Vector2? StandInYourFirstTower(PartyRole role) => At2(first[role].Radius, first[role].Bearing);
 
     private float FinalCardinal(PartyRole prey) => state.Cardinal[prey] == 0f ? 180f : 0f;
@@ -100,12 +93,13 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
         var total = Norm(FinalCardinal(prey) - a0);
         if (total == 0f) total = 360f;
         var other = state.Preys.First(p => p != prey);
-        var lastArc = MathF.Max(100f, MathF.Min(MathF.Min(155f, total - 50f), Norm(first[other].Bearing - a0) - 22f));
-        float bearing;
-        if (now < 16.4f) bearing = a0;
-        else if (now <= 25.5f) bearing = a0 + lastArc * MathF.Min(1f, (now - 16.5f + 0.35f) / 9f);
-        else bearing = a0 + lastArc + (total - lastArc) * MathF.Min(1f, (now - 25.5f) / 2.5f);
-        return At2(RunWall, bearing);
+        var drops = DsrP2SanctityMeteorsScenario.MeteorDrops;
+        var span = drops[^1] - drops[0];
+        var lastArc = MathF.Min(total - 40f, Norm(first[other].Bearing - a0) - 22f);
+        var rate = MathF.Max(12f, lastArc / span);
+        var walked = MathF.Max(0f, now + 0.35f - drops[0]) * rate;
+        if (now > drops[^1]) walked = MathF.Max(walked, lastArc + (total - lastArc) * MathF.Min(1f, (now - drops[^1]) / 2.2f));
+        return At2(RunWall, a0 + MathF.Min(walked, total));
     }
 
     private float SecondTower(PartyRole role) =>
@@ -118,12 +112,12 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
         if (state.Preys.Contains(role) || first[role].Radius < 10f) return null;
         var from = first[role].Bearing;
         var turn = ((SecondTower(role) - from) % 360f + 540f) % 360f - 180f;
-        var walked = MathF.Min(MathF.Abs(turn), (now - 22.4f + 0.6f) * 16f);
+        var walked = MathF.Min(MathF.Abs(turn), (now - 15.6f + 0.6f) * 16f);
         return At2(DsrP2SanctityMeteorsState.OuterRadius, from + MathF.Sign(turn) * walked);
     }
 
     private Vector2? InsideReadyToRideTheKnockback(PartyRole role) =>
-        first[role].Radius < 10f ? At2(3f, SecondTower(role)) : null;
+        first[role].Radius < 10f ? At2(2f, SecondTower(role)) : null;
 
     private Vector2? SecondTowerSpot(PartyRole role) => At2(DsrP2SanctityMeteorsState.OuterRadius, SecondTower(role));
 

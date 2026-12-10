@@ -22,6 +22,8 @@ public sealed class DsrP2StrengthState
     public IReadOnlyList<PartyRole> Stackers { get; }
     public IReadOnlyList<PartyRole> TetherSeeds { get; }
     public PartyRole Rage { get; }
+    // Ser Guerrique stands 7y out on a cardinal; Heavy Impact's rings spread from him.
+    public float Guerrique { get; }
 
     public DsrP2StrengthState(Rng rng, PartyRole playerRole, DsrP2StrengthStateOverrides overrides)
     {
@@ -42,6 +44,7 @@ public sealed class DsrP2StrengthState
         var seeds = rng.Shuffle(Stackers).ToList();
         TetherSeeds = [seeds[0], seeds[1]];
         Rage = rng.NextObj(Stackers.ToArray());
+        Guerrique = rng.Next(4) * 90f;
     }
 
     public float LetterBearing => SafeLine * 45f;

@@ -12,9 +12,9 @@ using Actions = Thordinnx.Scenarios.Dsr.DsrActions;
 
 namespace Thordinnx.Scenarios.Dsr.P2.SanctityDashes;
 
-// DSR P2 Sanctity of the Ward, first half: Ser Zephirin at the wall with the one- and two-sword
-// markers, Thordan's Dragon's Gaze and the Eye's Dragon's Glory, the paladins dashing out and back
-// along the wall leaving Brightorbs, and four Sacred Severs alternating between the sword holders.
+// DSR P2 Sanctity of the Ward, first half: the one- and two-sword markers, Thordan's Dragon's Gaze
+// and the Eye's Dragon's Glory, the paladins' dashes leaving Brightspheres, and four Sacred Severs,
+// Ser Zephirin leaping to the far side for each.
 public sealed class DsrP2SanctityDashesScenario : IScenario
 {
     public string Name => "Sanctity of the Ward: Dashes";
@@ -26,6 +26,8 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
     private readonly DsrP2SanctityDashesSettingsWindow settingsWindow = new();
+
+    public static readonly float[] Severs = [20.51f, 22.29f, 24.08f, 25.86f];
 
     private SimWorld world = null!;
     private DsrP2SanctityDashesState state = null!;
@@ -41,24 +43,23 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
         world.Events.Add(0.00f, () => P2Floor.Apply(world));
         world.Events.Add(0.00f, SpawnActors);
         world.Events.Add(3.00f, () => thordan?.Cast(P2Ids.SanctityOfTheWard, animationLock: 3.1f));
-        world.Events.Add(7.00f, () => thordan?.SetTargetable(false));
-        world.Events.Add(7.05f, () => thordan?.PlayActionTimeline(ActionTimelineId.WarpStart));
+        world.Events.Add(6.97f, () => thordan?.SetTargetable(false));
+        world.Events.Add(7.00f, () => thordan?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(7.50f, KnightsAppear);
-        world.Events.Add(7.50f, MarkSwords);
-        world.Events.Add(7.60f, () => world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Eye.Index()));
-        world.Events.Add(8.00f, ThordanTakesHisSpot);
-        world.Events.Add(10.00f, () => thordan?.Cast(ActionId.DragonsGaze, animationLock: 2.1f));
-        world.Events.Add(14.20f, () => world.Map.AddEffect(MapEffect.EyeGlares, (byte)state.Eye.Index()));
-        world.Events.Add(14.30f, Gazes);
-        world.Events.Add(15.20f, () => world.Map.AddEffect(MapEffect.EyeCloses, (byte)state.Eye.Index()));
-        world.Events.Add(DsrP2SanctityDashesState.DashStart, PaladinsDash);
+        world.Events.Add(11.25f, () => world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Eye.Index()));
+        world.Events.Add(12.40f, MarkSwords);
+        world.Events.Add(13.00f, ThordanTakesHisSpot);
+        world.Events.Add(15.57f, () => thordan?.Cast(ActionId.DragonsGaze, animationLock: 2.1f));
+        world.Events.Add(Severs[0], () => SacredSever(state.OneSword));
+        world.Events.Add(20.65f, () => world.Map.AddEffect(MapEffect.EyeGlares, (byte)state.Eye.Index()));
+        world.Events.Add(20.69f, Gazes);
         foreach (var orb in state.Orbs)
-            world.Events.Add(orb.DroppedAt, () => DropOrb(orb));
-        world.Events.Add(16.00f, () => SacredSever(state.OneSword));
-        world.Events.Add(18.50f, () => SacredSever(state.TwoSwords));
-        world.Events.Add(21.00f, () => SacredSever(state.OneSword));
-        world.Events.Add(23.50f, () => SacredSever(state.TwoSwords));
-        world.Events.Add(27.50f, () => Leave([zephirin, adelphel, janlenoux]));
+            world.Events.Add(orb.LandsAt, () => LandBrightsphere(orb));
+        world.Events.Add(21.58f, () => world.Map.AddEffect(MapEffect.EyeCloses, (byte)state.Eye.Index()));
+        world.Events.Add(Severs[1], () => SacredSever(state.TwoSwords));
+        world.Events.Add(Severs[2], () => SacredSever(state.OneSword));
+        world.Events.Add(Severs[3], () => SacredSever(state.TwoSwords));
+        world.Events.Add(28.00f, () => Leave([zephirin, adelphel, janlenoux]));
     }
 
     private void SpawnActors()
@@ -110,11 +111,11 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
 
     private void KnightsAppear()
     {
-        Appear(zephirin, Facing(At(21.5f, state.Zephirin), Vector3.Zero));
+        Appear(zephirin, Facing(At(15f, state.Zephirin), Vector3.Zero));
         foreach (var side in new[] { "away", "toward" })
         {
-            var start = state.PaladinStart(side);
-            Appear(Paladin(side), Facing(At(3f, start), At(3f, start) + At(1f, start + state.Turn * 90f)));
+            var start = At(5f, state.PaladinStart(side));
+            Appear(Paladin(side), Facing(start, start + At(1f, state.PaladinStart(side) + state.Turn * 90f)));
         }
     }
 
@@ -126,7 +127,7 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
 
     private void ThordanTakesHisSpot()
     {
-        thordan?.TeleportTo(Facing(At(21f, state.Thordan), Vector3.Zero));
+        thordan?.TeleportTo(Facing(At(25f, state.Thordan), Vector3.Zero));
         thordan?.PlayActionTimeline(ActionTimelineId.WarpEnd);
     }
 
@@ -136,27 +137,26 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
         thordan?.CastFromHelper(Actions.DragonsGlory, at: state.Eye.Apply(new Placement(new Vector3(0f, 6.5f, -Geometry.P5EyeRadius), 0f)));
     }
 
-    private void PaladinsDash()
+    // The paladin dashes onto each spot as its orb lands; the orb sets itself off a moment later.
+    private void LandBrightsphere(Brightorb orb)
     {
-        const float speed = DsrP2SanctityDashesState.OrbSpacing / DsrP2SanctityDashesState.OrbInterval;
-        foreach (var side in new[] { "away", "toward" })
-        {
-            var paladin = Paladin(side);
-            var g = state.SideBearing(side);
-            var beta = state.PaladinStart(side);
-            var wall = At(21f, beta);
-            var end = At(21f, g + state.Turn * 5f);
-            paladin?.MoveTo(wall, speed);
-            world.Events.Add(Vector3.Distance(At(3f, beta), wall) / speed, () => paladin?.MoveTo(end, speed));
-        }
+        var paladin = Paladin(orb.Side);
+        paladin?.TeleportTo(Facing(orb.Position, Vector3.Zero));
+        var sphere = world.SpawnEnemy(new EnemySpawnConfig(
+            BNpcBaseId: P2Ids.BrightsphereBase,
+            NameId: P2Ids.BrightsphereName,
+            Level: Level,
+            EnemyList: EnemyListMode.Never,
+            Placement: new Placement(orb.Position, 0f)));
+        world.Events.Add(0.74f, () => sphere?.Cast(P2Actions.BrightFlare));
+        world.Events.Add(2.4f, () => sphere?.Despawn());
     }
-
-    private void DropOrb(Brightorb orb) =>
-        Paladin(orb.Side)?.CastFromHelper(P2Actions.BrightFlare, at: new Placement(orb.Position, 0f));
 
     private void SacredSever(PartyRole role)
     {
-        if (world.Party.Get(role) is { } target && target.IsAlive())
-            zephirin?.CastFromHelper(P2Actions.SacredSever, target, at: target.Placement());
+        if (world.Party.Get(role) is not { } target || !target.IsAlive()) return;
+        var farSide = state.Side[role] == "away" ? state.Zephirin : state.Thordan;
+        zephirin?.TeleportTo(Facing(At(15f, farSide), target.Position));
+        zephirin?.CastFromHelper(P2Actions.SacredSever, target, at: target.Placement());
     }
 }

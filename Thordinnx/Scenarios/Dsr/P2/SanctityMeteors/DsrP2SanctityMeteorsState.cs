@@ -15,12 +15,13 @@ public enum PreyPick
 public readonly record struct TowerSpot(float Bearing, float Radius);
 
 // Two players of one role (both supports or both DPS) get Prey; Hiemal Storm takes the four of the
-// other role. Eight towers rise: each quadrant (a cardinal and the spots either side) gets one or two
-// at the wall, and the rest go near the middle. Eight more rise on the wall, one per compass point.
+// other role. Eight towers rise with the Prey markers: each quadrant (a cardinal and 30° either side)
+// gets one or two 18y out, and the rest stand 6y out on intercardinals. Eight more rise 18y out, one
+// per compass point.
 public sealed class DsrP2SanctityMeteorsState
 {
-    public const float OuterRadius = 19f;
-    public const float InnerRadius = 4.5f;
+    public const float OuterRadius = 18f;
+    public const float InnerRadius = 6f;
 
     public bool PreyAreSupports { get; }
     public IReadOnlyList<PartyRole> Preys { get; }
@@ -70,10 +71,10 @@ public sealed class DsrP2SanctityMeteorsState
         foreach (var c in new[] { 0f, 90f, 180f, 270f })
         {
             var count = rng.Next(100) < 45 ? 2 : 1;
-            outer[c] = rng.Shuffle(new[] { -25f, 0f, 25f }).Take(count).OrderBy(o => o).Select(o => Norm(c + o)).ToList();
+            outer[c] = rng.Shuffle(new[] { -30f, 0f, 30f }).Take(count).OrderBy(o => o).Select(o => Norm(c + o)).ToList();
         }
         OuterTowers = outer;
-        InnerTowers = rng.Shuffle(new[] { 0f, 90f, 180f, 270f }).Take(outer.Values.Count(v => v.Count == 1)).ToList();
+        InnerTowers = rng.Shuffle(new[] { 45f, 135f, 225f, 315f }).Take(outer.Values.Count(v => v.Count == 1)).ToList();
     }
 
     public bool IsMeteorRole(PartyRole role) => IsSupport(role) == PreyAreSupports;

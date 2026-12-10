@@ -42,41 +42,43 @@ public sealed class DsrP2StrengthScenario : IScenario
         world.Events.Add(0.00f, () => P2Floor.Apply(world));
         world.Events.Add(0.00f, SpawnActors);
         world.Events.Add(3.50f, () => thordan?.Cast(P2Ids.AscalonsMercyConcealed, animationLock: 2.1f));
-        world.Events.Add(6.30f, AscalonsMercyConcealed);
-        world.Events.Add(8.60f, AscalonsMight);
-        world.Events.Add(10.00f, () => thordan?.Cast(P2Ids.StrengthOfTheWard, animationLock: 3.1f));
-        world.Events.Add(14.00f, () => thordan?.SetTargetable(false));
-        world.Events.Add(14.05f, () => thordan?.PlayActionTimeline(ActionTimelineId.WarpStart));
-        world.Events.Add(14.50f, DragoonsTakeTheirLines);
-        world.Events.Add(16.20f, SpiralThrust);
-        world.Events.Add(16.20f, () => thordan?.Cast(ActionId.LightningStorm, animationLock: 2.1f));
-        world.Events.Add(16.20f, () => guerrique?.Cast(ActionId.HeavyImpact, animationLock: 3.1f));
-        world.Events.Add(16.20f, () => guerrique?.CastFromHelper(Actions.HeavyImpactHit));
-        world.Events.Add(22.35f, LightningStorm);
-        world.Events.Add(24.13f, () => HeavyImpactRing(0));
-        world.Events.Add(25.50f, () => Leave([ignasse, vellguine, paulecrain]));
-        world.Events.Add(26.00f, () => HeavyImpactRing(1));
-        world.Events.Add(27.00f, ThordanReturnsToTheMiddle);
-        world.Events.Add(27.50f, () => thordan?.Cast(P2Ids.AscalonsMercyConcealed, animationLock: 2.1f));
-        world.Events.Add(27.87f, () => HeavyImpactRing(2));
-        world.Events.Add(29.77f, () => HeavyImpactRing(3));
-        world.Events.Add(30.30f, () => Leave([guerrique]));
-        world.Events.Add(30.80f, AscalonsMercyConcealed);
-        world.Events.Add(33.50f, ThordanLeapsToTheWall);
-        world.Events.Add(33.60f, KnightsForTheSecondHalf);
-        world.Events.Add(33.70f, MarkDivers);
-        world.Events.Add(33.70f, TetherThePaladins);
-        world.Events.Add(33.80f, DimensionalCollapse);
-        world.Events.Add(37.60f, () => thordan?.Cast(P2Ids.DragonsRage, animationLock: 2.1f));
-        world.Events.Add(38.00f, () => hermenost?.Cast(P2Ids.Conviction, animationLock: 2.1f));
-        world.Events.Add(38.60f, RaiseTowers);
-        world.Events.Add(42.30f, DragonsRage);
-        world.Events.Add(42.30f, SkywardLeap);
-        world.Events.Add(42.50f, HolyShieldBash);
-        world.Events.Add(47.50f, () => Leave([adelphel, janlenoux, hermenost, ignasse, vellguine, paulecrain]));
-        world.Events.Add(48.00f, ThordanReturnsToTheMiddle);
-        world.Events.Add(48.50f, () => thordan?.Cast(Actions.AncientQuaga));
-        world.Events.Add(55.00f, () => thordan?.Cast(P2Ids.HeavenlyHeel, animationLock: 2.1f));
+        world.Events.Add(6.57f, AscalonsMercyConcealed);
+        world.Events.Add(9.10f, AscalonsMight);
+        world.Events.Add(10.75f, AscalonsMight);
+        world.Events.Add(12.40f, AscalonsMight);
+        world.Events.Add(21.05f, () => thordan?.Cast(P2Ids.StrengthOfTheWard, animationLock: 3.1f));
+        world.Events.Add(25.00f, () => thordan?.SetTargetable(false));
+        world.Events.Add(25.05f, () => thordan?.PlayActionTimeline(ActionTimelineId.WarpStart));
+        world.Events.Add(29.50f, DragoonsTakeTheirLines);
+        world.Events.Add(31.70f, SpiralThrust);
+        world.Events.Add(31.70f, () => thordan?.Cast(ActionId.LightningStorm, animationLock: 2.1f));
+        world.Events.Add(31.70f, () => guerrique?.Cast(ActionId.HeavyImpact, animationLock: 3.1f));
+        world.Events.Add(31.70f, () => guerrique?.CastFromHelper(Actions.HeavyImpactHit));
+        world.Events.Add(37.64f, LightningStorm);
+        world.Events.Add(39.18f, () => HeavyImpactRing(0));
+        world.Events.Add(39.20f, ThordanReturnsToTheMiddle);
+        world.Events.Add(39.76f, () => thordan?.Cast(P2Ids.AscalonsMercyConcealed, animationLock: 2.1f));
+        world.Events.Add(40.50f, () => Leave([ignasse, vellguine, paulecrain]));
+        world.Events.Add(41.05f, () => HeavyImpactRing(1));
+        world.Events.Add(42.84f, AscalonsMercyConcealed);
+        world.Events.Add(42.93f, () => HeavyImpactRing(2));
+        world.Events.Add(44.40f, ThordanLeapsToTheWall);
+        world.Events.Add(44.50f, KnightsForTheSecondHalf);
+        world.Events.Add(44.71f, MarkDivers);
+        world.Events.Add(44.80f, DimensionalCollapse);
+        world.Events.Add(44.80f, () => HeavyImpactRing(3));
+        world.Events.Add(45.50f, () => Leave([guerrique]));
+        world.Events.Add(46.53f, () => hermenost?.Cast(P2Ids.Conviction, animationLock: 2.1f));
+        world.Events.Add(46.53f, RaiseTowers);
+        world.Events.Add(48.09f, () => thordan?.Cast(P2Ids.DragonsRage, animationLock: 2.1f));
+        world.Events.Add(49.03f, TetherThePaladins);
+        world.Events.Add(53.33f, SkywardLeap);
+        world.Events.Add(53.69f, DragonsRage);
+        world.Events.Add(53.55f, HolyShieldBash);
+        world.Events.Add(58.50f, () => Leave([adelphel, janlenoux, hermenost, ignasse, vellguine, paulecrain]));
+        world.Events.Add(59.00f, ThordanReturnsToTheMiddle);
+        world.Events.Add(59.26f, () => thordan?.Cast(Actions.AncientQuaga));
+        world.Events.Add(71.42f, () => thordan?.Cast(P2Ids.HeavenlyHeel, animationLock: 2.1f));
     }
 
     public void OnActionResolved(ActionResolved resolved) =>
@@ -152,7 +154,7 @@ public sealed class DsrP2StrengthScenario : IScenario
         var dragoons = new[] { ignasse, vellguine, paulecrain };
         for (var i = 0; i < dragoons.Length; i++)
             Appear(dragoons[i], At(22f, state.KnightBearings[i]), Vector3.Zero);
-        Appear(guerrique, Vector3.Zero, At(1f, 180f));
+        Appear(guerrique, At(7f, state.Guerrique), Vector3.Zero);
     }
 
     private void SpiralThrust()
@@ -179,7 +181,7 @@ public sealed class DsrP2StrengthScenario : IScenario
     private void ThordanLeapsToTheWall()
     {
         thordan?.SetTargetable(false);
-        thordan?.TeleportTo(Facing(At(21f, state.Thordan), Vector3.Zero));
+        thordan?.TeleportTo(Facing(At(23f, state.Thordan), Vector3.Zero));
         thordan?.PlayActionTimeline(ActionTimelineId.WarpEnd);
     }
 
@@ -196,7 +198,7 @@ public sealed class DsrP2StrengthScenario : IScenario
     private void MarkDivers()
     {
         foreach (var role in state.Divers)
-            Living(role)?.AttachLockonVfx(LockonId.SkywardLeap);
+            Living(role)?.AttachLockonVfx(P2Ids.DiveMarker);
     }
 
     private void TetherThePaladins()
@@ -207,10 +209,10 @@ public sealed class DsrP2StrengthScenario : IScenario
 
     private void DimensionalCollapse()
     {
-        foreach (var offset in new[] { 60f, -60f, 150f, -150f })
-            hermenost?.CastFromHelper(P2Actions.DimensionalCollapse, at: new Placement(At(17f, state.Thordan + offset), 0f));
+        foreach (var offset in new[] { 45f, -45f, 135f, -135f })
+            hermenost?.CastFromHelper(P2Actions.DimensionalCollapse, at: new Placement(At(18f, state.Thordan + offset), 0f));
         foreach (var offset in new[] { 0f, 90f, 180f, 270f })
-            hermenost?.CastFromHelper(P2Actions.DimensionalCollapseInner, at: new Placement(At(7f, state.Thordan + offset), 0f));
+            hermenost?.CastFromHelper(P2Actions.DimensionalCollapseInner, at: new Placement(At(8.5f, state.Thordan + offset), 0f));
     }
 
     private void RaiseTowers()
@@ -249,7 +251,7 @@ public static class DsrP2StrengthTowers
 {
     public static IEnumerable<Vector3> All(float thordan) =>
     [
-        At(13f, thordan + 90f), At(13f, thordan + 180f), At(13f, thordan - 90f),
-        At(12f, thordan + 35f), At(12f, thordan), At(12f, thordan - 35f),
+        At(12f, thordan + 90f), At(12f, thordan + 180f), At(12f, thordan - 90f),
+        At(12f, thordan + 45f), At(12f, thordan), At(12f, thordan - 45f),
     ];
 }

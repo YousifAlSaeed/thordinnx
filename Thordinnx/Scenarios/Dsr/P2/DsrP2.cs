@@ -61,10 +61,22 @@ public static class P2Ids
     public const uint SerHermenostBase = 12636;
     public const uint SerHaumericBase = 12638;
 
-    public const ushort HolyShieldBashTether = TetherId.SpiralPierce;
-    public const uint PreyMarker = 375;
-    public const uint SwordOne = LockonId.FirstInLine;
-    public const uint SwordTwo = LockonId.SecondInLine;
+    public const ushort HolyShieldBashTether = 0x54;
+    public const uint DiveMarker = 0x14A;
+    public const uint PreyMarker = 0x11D;
+    public const uint SwordOne = 0x32;
+    public const uint SwordTwo = 0x33;
+    public const uint SanctityTowerFirst = 0x737C;
+    public const uint SanctityTowerSecond = 0x6FEB;
+    public const uint SanctityConviction = 0x737B;
+    public const uint SanctityConvictionSecond = 0x6FEA;
+    public const uint HeavensStake = 0x6FAE;
+    public const uint HeavensStakeFire = 0x6FAF;
+    public const uint HeavensStakeDonut = 0x6FB0;
+    public const uint BrightsphereBase = 13070;
+    public const uint BrightsphereName = 4385;
+    public const uint HolyCometBase = 12591;
+    public const uint HolyCometName = 11321;
 }
 
 public static class P2Actions
@@ -95,6 +107,8 @@ public static class P2Actions
         DeathExplanation = "in a Spiral Thrust charge; the safe line has no knight at either end (G1 its number, G2 its letter)",
     };
 
+    // UNVERIFIED: the footprint. The real puddle (63DC) grows past its sheet radius of 3; this stand-in is the
+    // size it reaches.
     public static readonly EnemyAction DimensionalCollapse = new(P2Ids.CircleEight)
     {
         Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 8.7f },
@@ -135,15 +149,14 @@ public static class P2Actions
 
     public static readonly EnemyAction ConvictionTower = new(P2Ids.ConvictionTower)
     {
-        Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 7.7f },
+        Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 10.7f },
         Effects = [Damage()],
         Timing = new() { ImpactDelay = 0.6f },
     };
 
-    public static readonly EnemyAction ConvictionTowerShort = ConvictionTower with { Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 5.7f } };
+    public static readonly EnemyAction ConvictionTowerShort = ConvictionTower with { ActionId = P2Ids.SanctityTowerFirst, Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 11.7f } };
 
-    // Waits out Faith Unmoving's knockback: inside players are carried into these.
-    public static readonly EnemyAction ConvictionTowerSecond = ConvictionTower with { Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 10.0f } };
+    public static readonly EnemyAction ConvictionTowerSecond = ConvictionTower with { ActionId = P2Ids.SanctityTowerSecond, Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 10.7f } };
 
     public static readonly EnemyAction EternalConviction = new(P2Ids.EternalConviction)
     {
@@ -162,11 +175,12 @@ public static class P2Actions
     };
 
     // Stand-in footprint: a 6y circle, with the fuse the orbs burn for.
-    public static readonly EnemyAction BrightFlare = new(P2Ids.CircleSix)
+    // Each Brightsphere casts it on itself a moment after it lands.
+    public static readonly EnemyAction BrightFlare = new(P2Ids.BrightFlare)
     {
-        Cast = new() { AnimationLock = 0.6f, CastSecondsOverride = SanctityDashes.DsrP2SanctityDashesState.OrbFuse },
+        Cast = new() { AnimationLock = 0.6f, CastSecondsOverride = 0.7f },
         Effects = [Damage(Lethal)],
-        Timing = new() { ImpactDelay = 0.3f },
+        Timing = new() { ImpactDelay = 0.28f },
         DeathExplanation = "in a Brightflare orb; wait for the orb in front of you to go off, then step into it",
     };
 
@@ -178,17 +192,18 @@ public static class P2Actions
         DeathExplanation = "Hiemal Storm takes exactly two: stand with your cardinal partner, away from the other pairs",
     };
 
-    public static readonly EnemyAction HeavensStake = new(P2Ids.CircleSix)
+    public static readonly EnemyAction HeavensStake = new(P2Ids.HeavensStakeFire)
     {
-        Cast = new() { AnimationLock = 1.1f },
+        Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 7.2f },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.5f },
         DeathExplanation = "in a Heavens' Stake fire circle; pairs stand on the cardinals",
     };
 
-    public static readonly EnemyAction HeavensStakeDonut = new(ActionId.HeavyImpactRings[3])
+    // UNVERIFIED: the inner radius; the pairs stand about 10y out and the second towers at 18y.
+    public static readonly EnemyAction HeavensStakeDonut = new(P2Ids.HeavensStakeDonut)
     {
-        Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 2.5f },
+        Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 7.2f },
         Area = new() { Size = 18.5f },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.4f },
@@ -198,8 +213,8 @@ public static class P2Actions
     public static readonly EnemyAction HolyComet = new(P2Ids.HolyCometHit)
     {
         Cast = new() { AnimationLock = 0.6f },
-        Area = new() { AdjustTargets = Nobody },
-        Timing = new() { ImpactDelay = 0.3f },
+        Effects = [Damage(Harmless)],
+        Timing = new() { ImpactDelay = 0.5f },
     };
 
     public static readonly EnemyAction HolyImpact = new(P2Ids.HolyImpact)

@@ -25,20 +25,23 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
         var ai = new AiManager(world);
 
         ai.Move(0.30f, () => ByRole(MainTankInFrontPartyBehind));
-        ai.Move(6.35f, () => ByRole(SidestepTheFirstMercy), jitter: 0.1f);
-        ai.Move(11.00f, () => ByRole(LooseAroundThordan));
-        ai.Move(14.60f, () => ByRole(TSpreadOnTheSafeLine), jitter: 0.15f);
-        ai.Move(24.70f, () => ByRole(StackInsideTheSecondRing), jitter: 0.1f);
-        ai.Move(30.85f, () => ByRole(SidestepTheSecondMercy), jitter: 0.1f);
-        ai.Move(33.60f, () => ByRole(StackersUnderThordan), jitter: 0.1f);
-        ai.Move(35.60f, () => ByRole(DiversTakeAFreeSpot), jitter: 0.1f);
-        for (var t = 33.6f; t < 41.9f; t += 0.3f)
+        ai.Move(6.65f, () => ByRole(SidestepTheFirstMercy), jitter: 0.1f);
+        ai.Move(14.00f, () => ByRole(LooseAroundThordan));
+        ai.Move(30.00f, () => ByRole(TSpreadOnTheSafeLine), jitter: 0.15f);
+        ai.Move(38.25f, () => ByRole(role => Distance(role) <= 9f ? IntoTheSpentCircle(role) : Distance(role) <= 12.5f ? OutPastTheFirstRing(role) : null), jitter: 0.1f);
+        ai.Move(39.75f, () => ByRole(role => NearGuerrique(role) ? StackInsideTheRings(role) : WaitOutsideTheThirdRing(role)), jitter: 0.1f);
+        ai.Move(41.50f, () => ByRole(role => NearGuerrique(role) ? null : StackInsideTheRings(role)), jitter: 0.05f);
+        ai.Move(42.95f, () => ByRole(SidestepTheSecondMercy), jitter: 0.1f);
+        ai.Move(44.80f, () => ByRole(StackersUnderThordan), jitter: 0.1f);
+        ai.Move(45.50f, () => ByRole(DiversTakeAFreeSpot), jitter: 0.1f);
+        ai.Move(46.00f, () => ByRole(TanksWaitByThePaladins), jitter: 0f);
+        for (var t = 49.05f; t < 51.4f; t += 0.25f)
         {
-            var goOut = t >= 38.0f;
+            var goOut = t >= 50.40f;
             ai.Move(t, () => ByRole(role => TanksTakeTheTethers(role, goOut)), jitter: 0f);
         }
-        ai.Move(42.70f, () => ByRole(TakeYourTower), jitter: 0.1f);
-        ai.Move(48.20f, () => ByRole(LooseAroundThordan));
+        ai.Move(54.40f, () => ByRole(TakeYourTower), jitter: 0.1f);
+        ai.Move(59.50f, () => ByRole(LooseAroundThordan));
     }
 
     private static Vector2? MainTankInFrontPartyBehind(PartyRole role)
@@ -66,14 +69,49 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
     {
         var end = SafeLineEnd(role);
         if (IsTank(role)) return At2(Wall, end);
-        if (role is PartyRole.RegenHealer or PartyRole.ShieldHealer) return At2(12.5f, end);
+        if (role is PartyRole.RegenHealer or PartyRole.ShieldHealer)
+            return Vector2.Distance(At2(12.5f, end), Guerrique) < 7f ? At2(14f, end) : At2(12.5f, end);
         if (role is PartyRole.MeleeDpsA or PartyRole.MeleeDpsB) return At2(Wall, end - 17f);
         return At2(Wall, end + 17f);
     }
 
-    private Vector2? StackInsideTheSecondRing(PartyRole role) => At2(7f, SafeLineEnd(role)) + Form(GroupIndex(role), 0.6f);
+    private Vector2 Guerrique => At2(7f, state.Guerrique);
 
-    private Vector2? SidestepTheSecondMercy(PartyRole role) => At2(7f, SafeLineEnd(role) + 35f) + Form(GroupIndex(role), 0.4f);
+    private float Distance(PartyRole role) => TSpreadOnTheSafeLine(role) is { } spot ? Vector2.Distance(spot, Guerrique) : 99f;
+
+    private bool NearGuerrique(PartyRole role) => Distance(role) <= 18f;
+
+    private Vector2? OutPastTheFirstRing(PartyRole role) =>
+        TSpreadOnTheSafeLine(role) is { } spot ? Guerrique + Vector2.Normalize(spot - Guerrique) * 13.5f : null;
+
+    private Vector2? IntoTheSpentCircle(PartyRole role) =>
+        TSpreadOnTheSafeLine(role) is { } spot ? Guerrique + Vector2.Normalize(spot - Guerrique) * 3f : null;
+
+    private bool GroupNearGuerrique(PartyRole role) => Vector2.Distance(At2(16f, SafeLineEnd(role)), Guerrique) <= 18f;
+
+    private Vector2 FromGuerrique(PartyRole role, float distance) =>
+        Guerrique + Vector2.Normalize(At2(16f, SafeLineEnd(role)) - Guerrique) * distance;
+
+    private Vector2 MercyStack(PartyRole role) => FromGuerrique(role, GroupNearGuerrique(role) ? 9.5f : 16.5f);
+
+    private Vector2? WaitOutsideTheThirdRing(PartyRole role) => FromGuerrique(role, 18.8f) + Form(GroupIndex(role), 0.6f);
+
+    private Vector2? StackInsideTheRings(PartyRole role) => MercyStack(role) + Form(GroupIndex(role), 0.5f);
+
+    private Vector2? SidestepTheSecondMercy(PartyRole role)
+    {
+        var stack = MercyStack(role);
+        var across = Vector2.Normalize(new Vector2(-stack.Y, stack.X)) * 6.5f;
+        var step = Vector2.Distance(stack + across, Guerrique) <= Vector2.Distance(stack - across, Guerrique) ? across : -across;
+        return stack + step + Form(GroupIndex(role), 0.4f);
+    }
+
+    private Vector2? TanksWaitByThePaladins(PartyRole role) => role switch
+    {
+        PartyRole.MainTank => At2(4f, state.Thordan),
+        PartyRole.OffTank => At2(6.5f, state.Thordan),
+        _ => null,
+    };
 
     private Vector2? TanksTakeTheTethers(PartyRole role, bool goOut)
     {
@@ -90,7 +128,7 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
         return new Vector2(between.X, between.Z);
     }
 
-    private Vector2 TankWallSpot(PartyRole role) => At2(Wall, state.Thordan + (role == PartyRole.MainTank ? -22f : 22f));
+    private Vector2 TankWallSpot(PartyRole role) => At2(Wall, state.Thordan + (role == PartyRole.MainTank ? -16f : 16f));
 
     private Vector2? StackersUnderThordan(PartyRole role)
     {
@@ -122,10 +160,10 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
             var spot = diveSpots.TryGetValue(role, out var s) ? s : state.Thordan + 180f;
             var offset = Norm(spot - state.Thordan);
             var tower = offset < 135f ? 90f : offset > 225f ? -90f : 180f;
-            return At2(13f, state.Thordan + tower);
+            return At2(12f, state.Thordan + tower);
         }
         var order = state.Stackers.ToList().IndexOf(role);
-        return At2(12f, state.Thordan + new[] { 35f, 0f, -35f }[order]);
+        return At2(12f, state.Thordan + new[] { 45f, 0f, -45f }[order]);
     }
 
     private static int GroupIndex(PartyRole role) =>

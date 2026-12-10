@@ -28,29 +28,18 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
     public object SettingsOverrides => settingsWindow.Overrides;
     private readonly DsrP2SanctityMeteorsSettingsWindow settingsWindow = new();
 
-    private const float FireReach = 6f;
-    private const float IceReach = 3f;
+    // UNVERIFIED: both reaches. The fire puddle must be under 6y: inner towers stand 6y from it.
+    private const float FireReach = 3.5f;
+    private const float IceReach = 3.5f;
     public const float MeteorGap = 5f;
+    public static readonly float[] MeteorDrops = [13.90f, 15.25f, 16.65f, 18.00f, 19.40f, 20.80f, 22.20f];
     // The puddles fade before the second towers, so the inside players can ride the knockback.
-    private const float PuddlesLast = 16.5f;
+    private const float PuddlesLast = 10.5f;
     private static readonly float[] Intercardinals = [45f, 135f, 225f, 315f];
-
-    // A puddle that keeps burning: the long cast's telegraph is its look, the reach decides who it kills.
-    private static readonly EnemyAction FirePuddle = new(P2Ids.CircleSix)
-    {
-        Cast = new() { AnimationLock = 0.6f, CastSecondsOverride = PuddlesLast },
-        Area = new() { AdjustTargets = Targets.Nobody },
-    };
-
-    private static readonly EnemyAction IcePuddle = new(P2Ids.DimensionalCollapse + 1)
-    {
-        Cast = new() { AnimationLock = 0.6f, CastSecondsOverride = PuddlesLast - 0.6f },
-        Area = new() { AdjustTargets = Targets.Nobody },
-    };
 
     private SimWorld world = null!;
     private DsrP2SanctityMeteorsState state = null!;
-    private SimEnemy? haumeric, noudenet, charibert, grinnaux;
+    private SimEnemy? haumeric, noudenet, charibert, grinnaux, hermenost;
     private readonly List<(Vector3 At, float Reach, string Why)> puddles = new();
     private readonly List<Vector3> meteors = new();
 
@@ -65,22 +54,24 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
 
         world.Events.Add(0.00f, () => P2Floor.Apply(world));
         world.Events.Add(0.00f, SpawnActors);
-        world.Events.Add(0.50f, () => Appear([haumeric, noudenet, charibert]));
+        world.Events.Add(0.50f, () => Appear([haumeric, noudenet, charibert, hermenost]));
         world.Events.Add(1.00f, MarkPrey);
-        world.Events.Add(1.00f, () => noudenet?.Cast(P2Ids.HolyComet, animationLock: 2.1f));
-        world.Events.Add(1.00f, () => haumeric?.Cast(P2Ids.HiemalStorm, animationLock: 2.1f));
-        world.Events.Add(4.00f, HeavensStake);
-        world.Events.Add(6.50f, () => charibert?.CastFromHelper(P2Actions.HeavensStakeDonut));
-        world.Events.Add(9.00f, HiemalStorm);
-        world.Events.Add(9.20f, FirePuddles);
-        world.Events.Add(10.30f, FirstTowers);
+        world.Events.Add(1.05f, () => noudenet?.Cast(P2Ids.HolyComet, animationLock: 2.1f));
+        world.Events.Add(1.05f, () => hermenost?.Cast(P2Ids.SanctityConviction, animationLock: 2.1f));
+        world.Events.Add(1.05f, FirstTowers);
+        world.Events.Add(1.14f, () => charibert?.Cast(P2Ids.HeavensStake, animationLock: 2.1f));
+        world.Events.Add(1.14f, HeavensStake);
+        world.Events.Add(1.18f, () => haumeric?.Cast(P2Ids.HiemalStorm, animationLock: 2.1f));
+        world.Events.Add(8.26f, HiemalStorm);
+        world.Events.Add(8.70f, FirePuddles);
         for (var k = 0; k < 7; k++)
-            world.Events.Add(16.5f + 1.5f * k, HolyComet);
-        world.Events.Add(22.50f, SecondTowers);
-        world.Events.Add(24.00f, () => Appear([grinnaux]));
-        world.Events.Add(25.70f, () => puddles.Clear());
-        world.Events.Add(26.00f, () => grinnaux?.Cast(P2Actions.FaithUnmoving));
-        world.Events.Add(33.00f, () => Leave([haumeric, noudenet, charibert, grinnaux]));
+            world.Events.Add(MeteorDrops[k], HolyComet);
+        world.Events.Add(15.40f, () => hermenost?.Cast(P2Ids.SanctityConvictionSecond, animationLock: 2.1f));
+        world.Events.Add(15.40f, SecondTowers);
+        world.Events.Add(18.50f, () => Appear([grinnaux]));
+        world.Events.Add(19.40f, () => puddles.Clear());
+        world.Events.Add(19.46f, () => grinnaux?.Cast(P2Actions.FaithUnmoving));
+        world.Events.Add(28.00f, () => Leave([haumeric, noudenet, charibert, grinnaux, hermenost]));
     }
 
     public void OnActionResolved(ActionResolved resolved) =>
@@ -94,6 +85,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         noudenet = Knight(BNpcBaseId.SerNoudenet, BNpcNameId.SerNoudenet, LayoutId.SerNoudenet, Appearance.SerNoudenet, At(3f, 60f));
         charibert = Knight(BNpcBaseId.SerCharibert, BNpcNameId.SerCharibert, LayoutId.SerCharibert, Appearance.SerCharibert, At(3f, 180f));
         grinnaux = Knight(BNpcBaseId.SerGrinnaux, BNpcNameId.SerGrinnaux, LayoutId.SerGrinnaux, Appearance.SerGrinnaux, Vector3.Zero);
+        hermenost = Knight(P2Ids.SerHermenostBase, P2Ids.SerHermenostName, 0, null, At(6f, 180f));
     }
 
     private SimEnemy? Knight(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance, Vector3 at)
@@ -136,6 +128,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
     {
         foreach (var bearing in Intercardinals)
             charibert?.CastFromHelper(P2Actions.HeavensStake, at: new Placement(At(12f, bearing), 0f));
+        charibert?.CastFromHelper(P2Actions.HeavensStakeDonut, at: new Placement(Vector3.Zero, 0f));
     }
 
     private void HiemalStorm()
@@ -147,8 +140,8 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
                 haumeric?.CastFromHelper(P2Actions.HiemalStorm, target, at: target.Placement());
                 world.Events.Add(0.6f, () =>
                 {
-                    haumeric?.CastFromHelper(IcePuddle, at: new Placement(spot, 0f));
-                    world.Events.Add(1.5f, () => puddles.Add((spot, IceReach, "stood in an ice puddle (Frostbite); leave your pair's ice spot as it drops")));
+                    LayPuddle(EObjId.WingsOfSalvationPuddle, spot);
+                    world.Events.Add(1.0f, () => puddles.Add((spot, IceReach, "stood in an ice puddle (Frostbite); leave your pair's ice spot as it drops")));
                 });
             }
     }
@@ -158,24 +151,39 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         foreach (var bearing in Intercardinals)
         {
             var spot = At(12f, bearing);
-            charibert?.CastFromHelper(FirePuddle, at: new Placement(spot, 0f));
+            LayPuddle(EObjId.LiquidHeavenPuddle, spot);
             world.Events.Add(0.4f, () => puddles.Add((spot, FireReach, "stood in a fire puddle (Burns); path around the intercardinals")));
         }
+    }
+
+    // Stand-in looks: DSR's own ground puddles from later in the fight.
+    private void LayPuddle(uint eobj, Vector3 spot)
+    {
+        var index = (uint)world.Children.OfType<SimEventObject>().Count();
+        if (world.SpawnEventObject(new EventObjectSpawnConfig
+            {
+                EObjId = eobj,
+                Placement = new Placement(spot, 0f),
+                EventId = DirectorEventId,
+                TargetableStatus = 5,
+                Arg2 = (0x50u + index) << 16 | 3,
+            }) is { } puddle)
+            world.Events.Add(PuddlesLast, () => { puddle.DirectorEObjMod(7); world.Events.Add(3.4f, puddle.Despawn); });
     }
 
     private void FirstTowers()
     {
         foreach (var (_, bearings) in state.OuterTowers)
             foreach (var bearing in bearings)
-                noudenet?.CastFromHelper(P2Actions.ConvictionTowerShort, at: new Placement(At(DsrP2SanctityMeteorsState.OuterRadius, bearing), 0f));
+                hermenost?.CastFromHelper(P2Actions.ConvictionTowerShort, at: new Placement(At(DsrP2SanctityMeteorsState.OuterRadius, bearing), 0f));
         foreach (var bearing in state.InnerTowers)
-            noudenet?.CastFromHelper(P2Actions.ConvictionTowerShort, at: new Placement(At(DsrP2SanctityMeteorsState.InnerRadius, bearing), 0f));
+            hermenost?.CastFromHelper(P2Actions.ConvictionTowerShort, at: new Placement(At(DsrP2SanctityMeteorsState.InnerRadius, bearing), 0f));
     }
 
     private void SecondTowers()
     {
         foreach (var point in Enumerable.Range(0, 8))
-            noudenet?.CastFromHelper(P2Actions.ConvictionTowerSecond, at: new Placement(At(DsrP2SanctityMeteorsState.OuterRadius, point * 45f), 0f));
+            hermenost?.CastFromHelper(P2Actions.ConvictionTowerSecond, at: new Placement(At(DsrP2SanctityMeteorsState.OuterRadius, point * 45f), 0f));
     }
 
     private void HolyComet()
@@ -184,11 +192,19 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         {
             if (Living(role) is not { } prey) continue;
             var spot = prey.Position with { Y = 0f };
-            if (meteors.Any(m => Vector3.Distance(m, spot) < MeteorGap))
-                noudenet?.CastFromHelper(P2Actions.HolyImpact, at: new Placement(spot, 0f));
-            else
-                noudenet?.CastFromHelper(P2Actions.HolyComet, at: new Placement(spot, 0f));
+            var tooClose = meteors.Any(m => Vector3.Distance(m, spot) < MeteorGap);
             meteors.Add(spot);
+            var comet = world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: P2Ids.HolyCometBase,
+                NameId: P2Ids.HolyCometName,
+                Level: Level,
+                EnemyList: EnemyListMode.Never,
+                Placement: new Placement(spot, 0f)));
+            world.Events.Add(0.5f, () =>
+            {
+                if (tooClose) comet?.Cast(P2Actions.HolyImpact);
+                else comet?.Cast(P2Actions.HolyComet);
+            });
         }
     }
 

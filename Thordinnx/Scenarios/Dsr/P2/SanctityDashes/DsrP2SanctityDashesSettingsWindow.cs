@@ -13,13 +13,6 @@ public sealed class DsrP2SanctityDashesSettingsWindow
         if (SettingsGrid.Begin("##dsrp2dashes"))
         {
             P2Floor.Draw();
-            SettingsGrid.Row("Ser Zephirin:");
-            if (ImGui.RadioButton("Auto##zeph", Overrides.Zephirin == null)) Overrides.Zephirin = null;
-            foreach (var d in Direction.All)
-            {
-                ImGui.SameLine();
-                if (ImGui.RadioButton($"{d.Name()}##zeph{d.Index()}", Overrides.Zephirin == d)) Overrides.Zephirin = d;
-            }
             SettingsGrid.Row("Paladins turn:");
             DrawChoices("turn", ["Clockwise", "Counter-clockwise"], [true, false], Overrides.Clockwise, v => Overrides.Clockwise = v);
             SettingsGrid.PlayerRow("You get:");
@@ -30,7 +23,6 @@ public sealed class DsrP2SanctityDashesSettingsWindow
 
     private void ResetAll()
     {
-        Overrides.Zephirin = null;
         Overrides.Clockwise = null;
         Overrides.Pick.Clear();
     }
