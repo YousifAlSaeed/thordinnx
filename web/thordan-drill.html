@@ -1,0 +1,1037 @@
+<title>Thordan Drill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: square arena canvas on the left, briefing + setup column on the right; stacks on narrow screens.
+   Single dark theme by choice: this is a night-time raid arena. */
+:root{
+  --bg:#0c0f15;
+  --panel:#141922;
+  --panel-2:#1a2130;
+  --line:#2a3344;
+  --fg:#e9e4d8;
+  --muted:#98a2b3;
+  --gold:#d2ad62;
+  --gold-dim:#8a7140;
+  --danger:#ec6a46;
+  --ok:#6cc28d;
+  --tank:#4377e0;
+  --healer:#3fae62;
+  --dps:#cf4a40;
+  --f-display:'Cinzel', 'Trajan Pro', Georgia, serif;
+  --f-body:'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-cond:'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;max-width:1280px;margin:0 auto 12px}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.7rem;letter-spacing:.04em;margin:0;color:var(--gold);text-wrap:balance}
+header p{margin:0;color:var(--muted);font-family:var(--f-cond);letter-spacing:.06em;text-transform:uppercase;font-size:.9rem}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;max-width:1280px;margin:0 auto;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#07090d;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:1/1;max-height:calc(100vh - 90px);max-width:100%;margin-inline:auto;width:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,8,12,.78);padding:20px}
+.overlay .card{background:var(--panel);border:1px solid var(--gold-dim);border-radius:10px;padding:20px 22px;max-width:520px;width:100%;max-height:100%;overflow:auto}
+.overlay h2{font-family:var(--f-display);color:var(--gold);margin:0 0 6px;font-size:1.35rem}
+.overlay p{margin:.3em 0;color:var(--muted)}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.box h3{margin:0 0 8px;font-family:var(--f-cond);font-weight:600;text-transform:uppercase;letter-spacing:.09em;font-size:.82rem;color:var(--gold)}
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.roles button{font:600 .95rem var(--f-cond);letter-spacing:.05em;padding:7px 0;border-radius:6px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);cursor:pointer}
+.roles button[data-c=T]{box-shadow:inset 0 -3px 0 var(--tank)}
+.roles button[data-c=H]{box-shadow:inset 0 -3px 0 var(--healer)}
+.roles button[data-c=D]{box-shadow:inset 0 -3px 0 var(--dps)}
+.roles button[aria-pressed=true]{border-color:var(--gold);background:#2a2416;color:var(--gold)}
+select,button.main,button.ghost{font:500 .95rem var(--f-body)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:.92rem;cursor:pointer}
+select{background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
+button.main{background:var(--gold);color:#1b1407;border:0;border-radius:6px;padding:9px 16px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:.88rem;color:var(--muted)}
+kbd{font:600 .78rem var(--f-cond);background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:var(--fg)}
+#note h4{margin:0 0 4px;font-family:var(--f-display);font-size:1.02rem;color:var(--fg)}
+#note p,#note li{margin:.25em 0;font-size:.92rem}
+#note ul{margin:.2em 0;padding-left:18px}
+#note .you{color:var(--gold);font-weight:600}
+#log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto}
+#log li{border-left:3px solid var(--danger);padding:2px 0 2px 10px;font-size:.9rem}
+#log li b{display:block;font-weight:600}
+#log li span{color:var(--muted)}
+#log .empty{border-left-color:var(--line);color:var(--muted)}
+.debrief li{margin:.5em 0}
+.tag{font:600 .75rem var(--f-cond);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ok{color:var(--ok)}
+.small{font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header>
+  <h1>Thordan Drill</h1>
+  <p>Dragonsong's Reprise · Phase 2 · LPDU strat practice</p>
+</header>
+
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="cv" width="900" height="900" aria-label="Arena"></canvas>
+    <div class="overlay" id="ov">
+      <div class="card" id="ovCard"></div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="box stack">
+      <h3>Your spot</h3>
+      <div class="roles" id="roles"></div>
+      <div>
+        <h3 style="margin-top:4px">Start from</h3>
+        <select id="sec">
+          <option value="all">Full phase (Strength → Enrage)</option>
+          <option value="strength">Strength of the Ward</option>
+          <option value="sanct1">Sanctity 1: swords, gazes, orbs</option>
+          <option value="sanct2">Sanctity 2: fire/ice, meteors, towers</option>
+          <option value="end">Ultimate End → Broad Swing</option>
+        </select>
+      </div>
+      <label class="chk"><input type="checkbox" id="optHint" checked> Show where I should stand</label>
+      <label class="chk"><input type="checkbox" id="optStop"> Pause on my first mistake</label>
+      <label class="chk"><input type="checkbox" id="optPrey"> Always give me Prey (meteor run in Sanctity 2)</label>
+      <label class="chk"><input type="checkbox" id="optAuto"> Demo: let the AI play my spot</label>
+      <label class="chk"><input type="checkbox" id="optSlow"> Slow motion (70%)</label>
+      <div class="row"><button class="main" id="go">Pull</button><button class="ghost" id="pause">Pause</button></div>
+    </div>
+
+    <div class="box" id="note"><h4>Pick a spot and pull</h4><p>Your party runs LPDU. The other seven players are AI and always play correctly, so any mistake on the log is yours.</p></div>
+
+    <div class="box">
+      <h3>Mistakes this pull</h3>
+      <ul id="log"><li class="empty">None yet.</li></ul>
+    </div>
+
+    <div class="box">
+      <h3>Controls</h3>
+      <div class="keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move (camera is fixed, north is up). You face the way you move.</span>
+        <span><kbd>E</kbd></span><span>Arm's Length / Surecast (knockback immunity, once per section)</span>
+        <span><kbd>P</kbd> / <kbd>Esc</kbd></span><span>Pause</span>
+        <span><kbd>R</kbd></span><span>Re-pull the same section</span>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+'use strict';
+// ---------- math ----------
+const D2R = Math.PI / 180;
+const P = (r, d) => ({ x: r * Math.sin(d * D2R), y: -r * Math.cos(d * D2R) });
+const angOf = v => ((Math.atan2(v.x, -v.y) / D2R) + 360) % 360;
+const angTo = (a, b) => angOf({ x: b.x - a.x, y: b.y - a.y });
+const norm = a => ((a % 360) + 360) % 360;
+const adiff = (a, b) => ((((a - b) % 360) + 540) % 360) - 180;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+const segDist = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; let u = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(p.x - (a.x + dx * u), p.y - (a.y + dy * u)); };
+
+// ---------- constants ----------
+const ARENA = 22, WALL = 21.6, SPEED = 6, METEOR_GAP = 5;
+// points along the wall ring from angle a0 to a1, taking the shorter way round
+const arcPts = (a0, a1, r) => { const d = adiff(a1, a0), n = Math.max(1, Math.ceil(Math.abs(d) / 10)), out = []; for (let i = 1; i <= n; i++) out.push(P(r, a0 + d * i / n)); return out; };
+const ROLES = ['MT', 'OT', 'H1', 'H2', 'M1', 'M2', 'R1', 'R2'];
+const INFO = { MT: { c: 'T', g: 1 }, OT: { c: 'T', g: 2 }, H1: { c: 'H', g: 1 }, H2: { c: 'H', g: 2 }, M1: { c: 'M', g: 1 }, M2: { c: 'M', g: 2 }, R1: { c: 'R', g: 1 }, R2: { c: 'R', g: 2 } };
+const PARTNER = { MT: 'OT', OT: 'MT', H1: 'H2', H2: 'H1', M1: 'M2', M2: 'M1', R1: 'R2', R2: 'R1' };
+const PRIO = ['H1', 'H2', 'M1', 'M2', 'R1', 'R2'];
+const isTank = id => INFO[id].c === 'T';
+const isSup = id => INFO[id].c === 'T' || INFO[id].c === 'H';
+const byPrio = ids => ids.slice().sort((a, b) => PRIO.indexOf(a) - PRIO.indexOf(b));
+const WAYMARKS = [['A', 0, '#ec5463'], ['B', 45, '#e9c54a'], ['C', 90, '#4ea7ee'], ['D', 135, '#b46ee6'], ['1', 180, '#ec5463'], ['2', 225, '#e9c54a'], ['3', 270, '#4ea7ee'], ['4', 315, '#b46ee6']];
+const DIRNAME = a => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(norm(a) / 45) % 8];
+const WMNAME = a => WAYMARKS[Math.round(norm(a) / 45) % 8][0];
+const SECTIONS = {
+  strength: { name: 'Strength of the Ward', run: secStrength },
+  sanct1: { name: 'Sanctity of the Ward 1', run: secSanct1 },
+  sanct2: { name: 'Sanctity of the Ward 2', run: secSanct2 },
+  end: { name: 'Ultimate End & Broad Swing', run: secEnd },
+};
+
+// ---------- DOM ----------
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let me = 'M1';
+try { me = localStorage.getItem('td-role') || 'M1'; } catch (e) {}
+const rolesEl = $('roles');
+ROLES.forEach(id => {
+  const b = document.createElement('button');
+  b.textContent = id; b.dataset.c = INFO[id].c === 'T' ? 'T' : INFO[id].c === 'H' ? 'H' : 'D';
+  b.setAttribute('aria-pressed', id === me); b.id = 'role-' + id;
+  b.onclick = () => { me = id; try { localStorage.setItem('td-role', id); } catch (e) {} [...rolesEl.children].forEach(c => c.setAttribute('aria-pressed', c.textContent === id)); };
+  rolesEl.appendChild(b);
+});
+
+// ---------- state ----------
+let S = null;
+function blankSection() {
+  S.t = 0; S.ev = []; S.haz = []; S.dyn = []; S.casts = []; S.objs = {}; S.tethers = []; S.towers = []; S.meteors = []; S.fx = [];
+  S.marks = {}; ROLES.forEach(id => S.marks[id] = {});
+  S.target = {}; S.aiFace = {};
+  ROLES.forEach(id => { const p = S.players[id]; p.kbUntil = 0; p.kbUsed = false; p.kb = null; });
+}
+const at = (t, fn) => S.ev.push({ t, fn, done: false });
+const cast = (who, name, t0, t1) => S.casts.push({ who, name, t0, t1 });
+const haz = o => { o.done = false; if (o.tShow == null) o.tShow = o.tHit - 1.5; o.hitIds = new Set(); S.haz.push(o); return o; };
+const fx = (shape, extra) => S.fx.push(Object.assign({ t0: S.t, dur: 0.45 }, shape, extra));
+function tgt(id, pts, face) { S.target[id] = Array.isArray(pts) ? pts.slice() : [pts]; S.aiFace[id] = face; }
+const form = (i, r = 0.9) => P(r, (i % 4) * 90 + 45);
+const groupOf = g => ROLES.filter(id => INFO[id].g === g);
+const gi = id => groupOf(INFO[id].g).indexOf(id);
+const alive = () => ROLES.map(id => S.players[id]);
+function note(title, html) { $('note').innerHTML = `<h4>${title}</h4>${html}`; }
+const you = s => `<p class="you">You (${me}): ${s}</p>`;
+
+function fail(p, label, tip) {
+  p.flash = S.t;
+  if (p.id === me) {
+    if (S.mistakes.some(m => m.label === label && Math.abs(m.gt - S.gt) < 1.5)) return;
+    S.mistakes.push({ sec: S.secName, label, tip, gt: S.gt, lt: S.t });
+    S.toast = { text: label, t0: S.gt };
+    renderLog();
+    if (S.opts.stop && !S.opts.auto) { S.paused = true; showDebrief(false); }
+  } else {
+    S.aiErrors.push(`${p.id}: ${label} @${S.secName} ${S.t.toFixed(1)}s`);
+    console.warn('AI mistake', p.id, label, S.secName, S.t.toFixed(2));
+  }
+}
+function renderLog() {
+  const el = $('log');
+  if (!S || !S.mistakes.length) { el.innerHTML = '<li class="empty">None yet.</li>'; return; }
+  el.innerHTML = S.mistakes.map(m => `<li><b>${m.label}</b><span>${m.sec}, ${m.lt.toFixed(1)}s in.</span> ${m.tip ? `<div class="small">${m.tip}</div>` : ''}</li>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+// ---------- shapes ----------
+const cOf = o => o.fixC || (typeof o.c === 'function' ? o.c() : o.c);
+const rOf = o => typeof o.r === 'function' ? o.r() : o.r;
+function inside(o, p) {
+  switch (o.shape) {
+    case 'circle': return dist(p, cOf(o)) <= rOf(o);
+    case 'donut': { const d = dist(p, cOf(o)); return d >= o.r0 && d <= o.r1; }
+    case 'line': return segDist(p, o.a, o.b) <= o.w;
+    case 'cone': { const c = cOf(o), d = dist(p, c); if (d > o.len) return false; if (d < 0.3) return true; return Math.abs(adiff(angTo(c, p), o.dir)) <= o.half; }
+    case 'sector': { const c = cOf(o); if (dist(p, c) > o.len) return false; return norm(angTo(c, p) - o.a0) <= norm(o.a1 - o.a0); }
+  }
+  return false;
+}
+
+// ---------- sections ----------
+function placeLoose() { ROLES.forEach((id, i) => { const q = P(4 + (i % 2), i * 45); Object.assign(S.players[id], q); }); }
+
+// ===== Strength of the Ward =====
+function secStrength() {
+  const O = S.objs;
+  O.thordan = { kind: 'boss', name: 'Thordan', x: 0, y: 0, face: 0 };
+  if (S.fresh) ROLES.forEach((id, i) => Object.assign(S.players[id], id === 'MT' ? P(2.5, 0) : add(P(3.6, 180), form(i, 0.7))));
+  ROLES.forEach((id, i) => tgt(id, id === 'MT' ? P(2.5, 0) : add(P(3.6, 180), form(i, 0.7))));
+  note('Opener: Ascalon\'s Mercy Concealed', `<p>MT holds Thordan facing north. Everyone else stacks right behind him. The cones snapshot when the cast bar finishes: hold still until then, then sidestep.</p>${you(isTank(me) && me === 'MT' ? 'stay in front, then step to the side.' : 'stack behind, then step left (G1) or right (G2) when the bar ends.')}`);
+  cast('Thordan', "Ascalon's Mercy Concealed", 0, 4);
+  at(4, () => {
+    mercy(0.8);
+    ROLES.forEach((id, i) => tgt(id, id === 'MT' ? P(3, 40) : add(P(3.6, INFO[id].g === 1 ? 135 : 225), form(i, 0.5))));
+  });
+  at(5.2, () => { const a = angOf(S.players.MT); haz({ shape: 'cone', c: { x: 0, y: 0 }, dir: a, half: 50, len: 14, tShow: 5.2, tHit: 6, label: "Hit by Ascalon's Might (tank cleave)", tip: 'Only the main tank stands in front of Thordan.', exempt: p => isTank(p.id) }); });
+  cast('Thordan', 'Strength of the Ward', 8, 12);
+  at(8, () => ROLES.forEach((id, i) => tgt(id, P(4.5, i * 45))));
+  at(12, strengthDive);
+}
+function mercy(delay) {
+  const tHit = S.t + delay;
+  alive().forEach(p => haz({ shape: 'cone', c: { x: 0, y: 0 }, dir: angOf(p), half: 9, len: 30, tShow: S.t, tHit, label: "Hit by Ascalon's Mercy Concealed", tip: 'Hold still until the cast bar finishes (it snapshots then), then sidestep out of your line.' }));
+}
+function strengthDive() {
+  const O = S.objs;
+  const k = rnd(4), letterA = k * 45, numA = norm(k * 45 + 180);
+  O.thordan.hidden = true;
+  [0, 1, 2, 3].filter(x => x !== k).forEach((L, i) => {
+    const a = norm(L * 45 + (Math.random() < .5 ? 0 : 180));
+    O['kn' + i] = Object.assign({ kind: 'knight', name: ['Ignasse', 'Vellguine', 'Paulecrain'][i], face: norm(a + 180) }, P(22.5, a));
+    haz({ shape: 'line', a: P(25, a), b: P(25, a + 180), w: 7, tShow: 18.3, tHit: 19, label: 'Hit by Spiral Thrust (knight charge)', tip: 'Find the line with no knight at either end. G1 goes to its number waymark, G2 to its letter.' });
+  });
+  O.guer = { kind: 'knight', name: 'Guerrique', x: 0, y: 0, face: 180 };
+  ROLES.forEach(id => S.marks[id].light = true);
+  cast('Thordan', 'Lightning Storm', 12, 19);
+  cast('Guerrique', 'Heavy Impact', 13, 19.5);
+  const gA = id => INFO[id].g === 1 ? numA : letterA;
+  const spot = id => { const g = gA(id), c = INFO[id].c; return c === 'T' ? P(20.5, g) : c === 'H' ? P(13, g) : c === 'M' ? P(20.5, g - 17) : P(20.5, g + 17); };
+  ROLES.forEach(id => tgt(id, spot(id)));
+  note('Strength of the Ward: dives + lightning', `<p>Three dragoons sit on three lines. The fourth line (no knight at either end) is safe. G1 (MT H1 M1 R1) takes its <b>number</b>, G2 its <b>letter</b>.</p><p>T-spread: healer in front, then melee / tank / ranged along the wall (melee on the left facing the wall).</p>${you(`go to ${INFO[me].g === 1 ? 'the number' : 'the letter'} waymark of the safe line, ${INFO[me].c === 'H' ? 'front of the triangle' : INFO[me].c === 'T' ? 'middle of the wall' : INFO[me].c === 'M' ? 'left on the wall' : 'right on the wall'}.`)}`);
+  at(19, () => {
+    const ps = alive();
+    ps.forEach(p => fx({ shape: 'circle', c: { x: p.x, y: p.y }, r: 5 }, { col: '170,120,255' }));
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) if (dist(ps[i], ps[j]) < 5) {
+      const msg = 'Lightning Storm overlap', tip = 'Keep 5y from everyone: healer toward the middle, melee / tank / ranged spread along the wall.';
+      fail(ps[i], msg, tip); fail(ps[j], msg, tip);
+    }
+    ROLES.forEach(id => S.marks[id].light = false);
+    ['kn0', 'kn1', 'kn2'].forEach(n => delete O[n]);
+  });
+  [[0, 6, 19.5], [6, 12, 21.5], [12, 18, 23.5], [18, 26, 25.5]].forEach(([r0, r1, t]) =>
+    haz({ shape: 'donut', c: { x: 0, y: 0 }, r0, r1, tShow: t - 1.4, tHit: t, label: 'Hit by Heavy Impact (earthquake ring)', tip: 'Let a ring go off, then step into where it just hit. Move in together right after the 2nd ring.' }));
+  at(19.6, () => note('Earthquake', `<p>Rings pulse outward from the middle. After the <b>2nd</b> ring, move in together (inside the 12y ring) and stack with your light party for the next Mercy.</p>${you('wait for the 2nd ring, then go in and stack with your group.')}`));
+  at(21.6, () => ROLES.forEach(id => tgt(id, add(P(7, gA(id)), form(gi(id), 0.6)))));
+  at(24, () => { O.thordan.hidden = false; O.thordan.x = 0; O.thordan.y = 0; delete O.guer; cast('Thordan', "Ascalon's Mercy Concealed", 24, 28);
+    note('Bait proteans', `<p>Stay stacked with your light party until the cast bar ends, then sidestep.</p>${you('hold the stack, move when the bar finishes.')}`); });
+  at(28, () => { mercy(0.8); ROLES.forEach(id => tgt(id, add(P(7, gA(id) + 35), form(gi(id), 0.5)))); });
+  at(30, strengthPart2);
+}
+function strengthPart2() {
+  const O = S.objs;
+  const T = rnd(8) * 45;
+  Object.assign(O.thordan, P(21, T), { face: norm(T + 180), hidden: false });
+  O.palA = Object.assign({ kind: 'paladin', name: 'Adelphel', face: norm(T + 180) }, P(2.6, T + 150));
+  O.palB = Object.assign({ kind: 'paladin', name: 'Janlenoux', face: norm(T + 180) }, P(2.6, T + 210));
+  const t0 = 30, t1 = 39;
+  [45, -45, 135, -135].forEach(o => haz({ shape: 'circle', c: P(18, T + o), r: () => lerp(1.5, 7.5, (S.t - t0) / (t1 - t0)), tShow: t0, tHit: t1, style: 'void', label: 'Hit by Dimensional Slash puddle', tip: 'The safe wall spots are Thordan\'s spot and the other three intercards relative to him.' }));
+  [0, 90, 180, 270].forEach(o => haz({ shape: 'circle', c: P(7, T + o), r: () => lerp(1, 6.5, (S.t - t0) / (t1 - t0)), tShow: t0, tHit: t1, style: 'void', label: 'Hit by Dimensional Slash puddle', tip: 'Get out of the middle: the black puddles cover most of the arena.' }));
+  const sh = shuffle(PRIO), divers = byPrio(sh.slice(0, 3)), stackers = byPrio(sh.slice(3));
+  divers.forEach(id => S.marks[id].dive = true);
+  const diveSpot = [T + 100, T + 180, T - 100], diveTower = [T + 90, T + 180, T - 90], stackTower = [T + 35, T, T - 35];
+  // Party Finder: no dive priority. AI divers grab random spots; a human diver takes whichever is left.
+  const humanDiver = divers.includes(me) && !S.opts.auto;
+  const perm = shuffle([0, 1, 2]), spotOf = {};
+  divers.filter(id => !(humanDiver && id === me)).forEach((id, i) => spotOf[id] = perm[i]);
+  if (humanDiver) spotOf[me] = perm[2];
+  const tw = shuffle(stackers);
+  S.tethers = [{ src: 'palA', holder: tw[0], last: 0 }, { src: 'palB', holder: tw[1], last: 0 }];
+  const rage = pick(stackers);
+  cast('Thordan', "The Dragon's Rage", 33, 39);
+  cast('Adelphel', 'Holy Shield Bash', 33, 39);
+  const tankSpot = { MT: P(19.3, T - 18), OT: P(19.3, T + 18) };
+  divers.forEach(id => tgt(id, P(5, T + 180)));
+  at(30.8, () => divers.forEach(id => tgt(id, P(20, diveSpot[spotOf[id]]))));
+  stackers.forEach((id, i) => tgt(id, add(P(19.3, T), form(i, 0.7))));
+  // AI tanks chase tethers
+  S.dyn.push(() => {
+    if (S.t > 39) return;
+    ['MT', 'OT'].forEach(id => {
+      const held = S.tethers.find(t => t.holder === id);
+      if (held) { tgt(id, tankSpot[id]); return; }
+      const free = S.tethers.filter(t => !isTank(t.holder));
+      if (!free.length) { tgt(id, tankSpot[id]); return; }
+      const other = id === 'MT' ? 'OT' : 'MT';
+      const otherHolds = S.tethers.some(t => t.holder === other);
+      const choice = (free.length === 2 && !otherHolds) ? free[id === 'MT' ? 0 : 1] : free[0];
+      const h = S.players[choice.holder];
+      tgt(id, { x: h.x, y: h.y });
+    });
+  });
+  const myRole = divers.includes(me) ? 'diver' : stackers.includes(me) ? 'stacker' : 'tank';
+  const myStack = stackers.indexOf(me);
+  note('Dives, tethers, stack, towers', `<p>Thordan (${WMNAME(T)}) is your new north. Blue markers each take one of the three free wall spots: either side of Thordan (a bit away from him) or opposite him. There is no priority, so watch where the other two go and take the one left. Unmarked non-tanks stack under Thordan. Tanks grab a tether each and stand at the wall on either side of the stack, tethers crossed.</p><p>Then six towers: dive players take the one in front of them, stack players take left / middle / right.</p>${you(myRole === 'diver' ? 'you have a dive marker: see where the other two dives run, take the free spot, then the tower in front of you.' : myRole === 'stacker' ? `stack under Thordan${S.tethers.some(t => t.holder === me) ? ' (you have a tether: let a tank take it)' : ''}, then take the ${['left', 'middle', 'right'][myStack]} tower.` : 'walk into a tethered player to take a tether, then stand at the wall beside the stack. Do not soak towers.')}`);
+  // towers
+  divers.forEach(id => S.towers.push(Object.assign({ r: 3, tShow: 35, tHit: 43, who: id }, P(13, diveTower[spotOf[id]]))));
+  stackers.forEach((id, i) => S.towers.push(Object.assign({ r: 3, tShow: 35, tHit: 43, who: id }, P(12, stackTower[i]))));
+  at(39, () => {
+    divers.forEach(id => {
+      const d = S.players[id]; fx({ shape: 'circle', c: { x: d.x, y: d.y }, r: 8 }, { col: '90,150,255' });
+      alive().forEach(q => { if (q.id !== id && dist(q, d) < 8) fail(q, 'Clipped by Skyward Leap (dive marker)', 'Dive markers each take a different free spot (either side of Thordan or opposite). Watch where the other dives go. Everyone else keeps out of their 8y circles.'); });
+      if (id === me && dist(d, S.players[rage]) < 8) {}
+    });
+    const rg = S.players[rage], inStack = alive().filter(q => dist(q, rg) <= 5);
+    fx({ shape: 'circle', c: { x: rg.x, y: rg.y }, r: 5 }, { col: '255,200,90' });
+    if (inStack.length < 3) inStack.forEach(q => fail(q, "Dragon's Rage stack had too few players", 'All three unmarked non-tanks stack under Thordan.'));
+    if (stackers.includes(me) && dist(S.players[me], rg) > 5) fail(S.players[me], "Missed the Dragon's Rage stack", 'No marker and not a tank: stack tight under Thordan at the wall.');
+    S.tethers.forEach(t => {
+      const h = S.players[t.holder];
+      fx({ shape: 'circle', c: { x: h.x, y: h.y }, r: 4 }, { col: '255,230,140' });
+      if (!isTank(t.holder)) {
+        if (t.holder === me) fail(h, 'Took Holy Shield Bash as a non-tank', 'Walk toward your tanks so they can grab the tether off you.');
+        else if (isTank(me) && !S.tethers.some(x => x.holder === me)) fail(S.players[me], 'You did not pick up a tether', 'Tanks: walk into a tethered player to take the tether.');
+        else fail(h, 'Took Holy Shield Bash as a non-tank', '');
+      }
+      alive().forEach(q => { if (q.id !== t.holder && dist(q, h) < 4) fail(q, 'Too close to a tank during Holy Shield Bash', 'Stay 4y+ away from the tethered tanks.'); });
+    });
+    S.tethers = []; ROLES.forEach(id => S.marks[id].dive = false);
+    delete O.palA; delete O.palB;
+  });
+  at(39.3, () => { divers.forEach(id => tgt(id, P(13, diveTower[spotOf[id]]))); stackers.forEach((id, i) => tgt(id, P(12, stackTower[i]))); });
+  at(43, () => {
+    checkTowers('Strength towers: dive players take the tower in front of the spot they dove at; stack players take left / middle / right (H1 > H2 > M1 > M2 > R1 > R2), facing the middle from Thordan.');
+  });
+  at(45, () => {
+    S.towers = [];
+    Object.assign(O.thordan, { x: 0, y: 0, face: 0 });
+    cast('Thordan', 'Ancient Quaga', 45, 48); cast('Thordan', 'Heavenly Heel', 48.5, 51);
+    ROLES.forEach((id, i) => tgt(id, id === 'MT' ? P(2.6, 0) : id === 'OT' ? P(3, 30) : add(P(3.8, 180), form(i, 0.9))));
+    note('Damage window', `<p>Ancient Quaga (raidwide), then Heavenly Heel and Ascalon's Might: tanks swap or invuln.</p>`);
+  });
+  S.dur = 53;
+}
+function checkTowers(tip) {
+  S.towers.forEach(tw => {
+    const soak = alive().filter(q => dist(q, tw) <= tw.r);
+    fx({ shape: 'circle', c: { x: tw.x, y: tw.y }, r: tw.r }, { col: soak.length === 1 ? '110,200,140' : '255,90,60' });
+    if (!soak.length) {
+      const w = S.players[tw.who];
+      if (tw.who === me) fail(w, 'Your tower was not soaked (wipe)', tip);
+      else fail(w, 'A tower was not soaked', tip);
+    } else if (soak.length > 1) {
+      soak.filter(q => q.id !== tw.who).forEach(q => fail(q, 'Stood in someone else\'s tower', tip));
+    }
+  });
+}
+
+// ===== Sanctity 1 =====
+function secSanct1() {
+  const O = S.objs;
+  O.thordan = { kind: 'boss', name: 'Thordan', x: 0, y: 0, face: 0 };
+  if (S.fresh) placeLoose();
+  ROLES.forEach((id, i) => tgt(id, add(P(4, INFO[id].g === 1 ? 180 : 0), form(gi(id), 1))));
+  cast('Thordan', 'Sanctity of the Ward', 0, 4);
+  note('Sanctity of the Ward', '<p>Mitigate and shield. Watch where the Dark Knight lands: he is your new north.</p>');
+  const s = Math.random() < .5 ? 1 : -1;
+  const delta = rnd(8) * 45;
+  const away = norm(delta + 180), toward = delta;
+  const [sw1, sw2] = shuffle(ROLES).slice(0, 2);
+  const side = {};
+  [['MT', 'OT'], ['H1', 'H2'], ['M1', 'M2'], ['R1', 'R2']].forEach(([a, b]) => {
+    let aSide = 'away';
+    if (a === sw2 || b === sw1) aSide = 'toward';
+    side[a] = aSide; side[b] = aSide === 'away' ? 'toward' : 'away';
+  });
+  const sideAng = id => side[id] === 'away' ? away : toward;
+  const sideMembers = sd => ROLES.filter(id => side[id] === sd);
+  const premove = g => norm(g + s * 20);
+  const tDash = 11, ORB_STEP = 5, PAL_SPEED = 5 / 1.5, ORB_R = 4, ORB_DELAY = 2.5;
+  const orbs = [];
+  const paths = {};
+  at(4, () => {
+    const thA = norm(delta + (Math.random() < .5 ? 90 : -90) + (rnd(41) - 20));
+    const eyeA = norm(thA + 180 + (rnd(41) - 20));
+    Object.assign(O.thordan, P(21.5, thA), { face: norm(thA + 180), gaze: true });
+    O.eye = Object.assign({ kind: 'eye', name: 'Eye', face: 0 }, P(26.5, eyeA));
+    O.drk = Object.assign({ kind: 'knight', name: 'Zephirin', face: norm(delta + 180) }, P(21.5, delta));
+    S.marks[sw1].sword = 1; S.marks[sw2].sword = 2;
+    [['away', away, 'palA', 'Adelphel'], ['toward', toward, 'palB', 'Janlenoux']].forEach(([sd, g, key, name]) => {
+      const beta = norm(g + s * 65);
+      const pts = [P(3, beta), P(21, beta), P(21, norm(g + s * 5))];
+      paths[sd] = pts;
+      O[key] = Object.assign({ kind: 'paladin', name, face: norm(beta + s * 90), path: pts }, pts[0]);
+      let acc = 0, next = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], L = dist(a, b);
+        while (next <= acc + L + 1e-6) {
+          const u = (next - acc) / L, c = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+          const tDrop = tDash + next / PAL_SPEED;
+          const o = { c, r: ORB_R, tDrop, tExp: tDrop + ORB_DELAY };
+          orbs.push(o);
+          haz({ shape: 'circle', c, r: ORB_R, tShow: tDrop, tHit: o.tExp, style: 'orb', label: 'Hit by a Brightorb explosion', tip: 'Wait at your spot until the orb in front of you explodes, then step into it. Rotate the way the paladins face.' });
+          next += ORB_STEP;
+        }
+        acc += L;
+      }
+      O[key].pathLen = acc;
+    });
+    cast('Thordan', "The Dragon's Gaze", 4, 11);
+    cast('Zephirin', 'Sacred Sever', 12, 14);
+    ROLES.forEach(id => { const g = sideAng(id); const mem = sideMembers(side[id]); tgt(id, add(P(19.5, premove(g)), form(mem.indexOf(id), 1)), premove(g)); });
+    const rotWord = s > 0 ? 'clockwise' : 'counter-clockwise';
+    const mySide = side[me];
+    const flexed = (INFO[me].g === 1 && mySide === 'toward') || (INFO[me].g === 2 && mySide === 'away');
+    note('Sanctity 1: swords, gazes, orbs', `<p>Dark Knight at <b>${WMNAME(delta)}</b>. G1 goes <b>away</b> from him, G2 goes <b>toward</b> him. 1 sword = away, 2 swords = toward; the marked player's role partner flexes to the other side so both sides have 4.</p><p>Paladins face <b>${rotWord}</b>: premove a little that way along the wall. Face the wall so you do not look at Thordan or the Eye.</p>${you(`${mySide === 'away' ? 'AWAY from' : 'TOWARD'} the Dark Knight${S.marks[me].sword ? ` (you have ${S.marks[me].sword === 1 ? '1 sword' : '2 swords'})` : flexed ? ' (you flex for your partner)' : ''}. Rotate ${rotWord}.`)}`);
+  });
+  at(10.9, () => {
+    const mine = P(19.5, premove(sideAng(me)));
+    if (dist(S.players[me], mine) > 9) fail(S.players[me], 'Wrong side for Sanctity', 'G1 goes away from the Dark Knight, G2 toward. 1 sword = away, 2 swords = toward, and the marked player\'s role partner swaps to keep 4/4.');
+  });
+  at(11, () => {
+    const srcs = [S.objs.thordan, S.objs.eye];
+    alive().forEach(p => srcs.forEach(src => { if (Math.abs(adiff(p.face, angTo(p, src))) < 50) fail(p, src.kind === 'eye' ? 'Looked at the Eye (Dragon\'s Glory)' : 'Looked at Thordan (Dragon\'s Gaze)', 'Face the wall before the gaze cast ends. You face the direction you last moved.'); }));
+    S.objs.thordan.gaze = false;
+    fx({ shape: 'circle', c: { x: S.objs.eye.x, y: S.objs.eye.y }, r: 2.5 }, { col: '255,60,60' });
+  });
+  // paladin movement
+  S.dyn.push(() => {
+    ['palA', 'palB'].forEach(k => {
+      const o = S.objs[k]; if (!o || !o.path || S.t < tDash) return;
+      let d = Math.min(o.pathLen, (S.t - tDash) * PAL_SPEED);
+      if (d >= o.pathLen && S.t > tDash + o.pathLen / PAL_SPEED + 1) { o.hidden = true; return; }
+      const pts = o.path; let acc = 0;
+      for (let i = 0; i < pts.length - 1; i++) { const L = dist(pts[i], pts[i + 1]); if (d <= acc + L) { const u = (d - acc) / L; o.x = pts[i].x + (pts[i + 1].x - pts[i].x) * u; o.y = pts[i].y + (pts[i + 1].y - pts[i].y) * u; o.face = angTo(pts[i], pts[i + 1]); break; } acc += L; }
+    });
+  });
+  // group movement along the wall (AI logic for orb dodging)
+  const STEP = 2, groups = {};
+  ['away', 'toward'].forEach(sd => groups[sd] = { idx: 0 });
+  const sample = (sd, j) => P(19.5, norm((sd === 'away' ? away : toward) + s * (20 + j * STEP)));
+  const NS = Math.floor(100 / STEP);
+  const unexplodedCover = (pt, now) => orbs.filter(o => o.tExp > now - 0.02 && dist(pt, o.c) < o.r + 1.4);
+  S.dyn.push(() => {
+    if (S.t < tDash) return;
+    ['away', 'toward'].forEach(sd => {
+      const G = groups[sd];
+      const cur = sample(sd, G.idx);
+      const covCur = unexplodedCover(cur, S.t);
+      if (covCur.length && Math.min(...covCur.map(o => o.tExp)) < S.t + 3) {
+        const curSet = new Set(covCur);
+        for (let j = G.idx + 1; j < NS; j++) {
+          const pt = sample(sd, j), cov = unexplodedCover(pt, S.t);
+          const arr = S.t + (j - G.idx) * STEP * D2R * 19.5 / SPEED;
+          if (cov.some(o => !curSet.has(o) || o.tExp < arr + 0.15)) { if (cov.every(o => curSet.has(o))) continue; break; }
+          if (!cov.length) { G.idx = Math.min(NS - 1, j + 1); break; }
+        }
+      }
+      const mem = sideMembers(sd), base = sample(sd, G.idx);
+      mem.forEach((id, i) => tgt(id, add(base, form(i, 1))));
+    });
+  });
+  // Sacred Sever x4
+  [[14, sw1], [16.5, sw2], [19, sw1], [21.5, sw2]].forEach(([t, id]) => {
+    haz({ shape: 'circle', c: () => S.players[id], r: 4, tShow: t - 1.6, tHit: t, style: 'stack', onHit: h => {
+      const c = cOf(h); const inn = alive().filter(q => dist(q, c) <= 4);
+      if (inn.length < 3) inn.forEach(q => fail(q, 'Sacred Sever shared by fewer than 3', 'Both sides must have 4 players: flex with your role partner.'));
+      const mp = S.players[me], mine = side[me] === side[id], inMe = dist(mp, c) <= 4;
+      if (mine && !inMe) fail(mp, 'Missed your side\'s Sacred Sever stack', 'Stay stacked with your side while you rotate along the wall.');
+      if (!mine && inMe) fail(mp, 'Took the other side\'s Sacred Sever', 'Only stand in your own side\'s stack.');
+    } });
+  });
+  at(16, () => note('Orbs', `<p>The paladin runs along the wall toward your side, dropping orbs that explode in the order they were dropped. When the orb just in front of you explodes, step into its spot right away: the orb on your spot is next.</p><p>Keep stacked with your side for every Sacred Sever.</p>`));
+  at(26, () => { ROLES.forEach(id => S.marks[id].sword = 0); delete O.drk; delete O.eye; delete O.palA; delete O.palB; });
+  S.dur = 27;
+}
+
+// ===== Sanctity 2 =====
+function secSanct2() {
+  const O = S.objs;
+  if (S.fresh) placeLoose();
+  O.haum = Object.assign({ kind: 'knight', name: 'Haumeric' }, P(2.5, 0));
+  O.noud = Object.assign({ kind: 'knight', name: 'Noudenet' }, P(2.5, 120));
+  O.char = Object.assign({ kind: 'knight', name: 'Charibert' }, P(2.5, 240));
+  const card = { MT: 0, R1: 0, OT: 180, R2: 180, H1: 270, M1: 270, H2: 90, M2: 90 };
+  const cls = id => isSup(id) ? 'sup' : 'dps';
+  // "Always give me Prey": you get it, plus one random player of your role (Prey always shares a role).
+  const preyCls = S.opts.prey ? cls(me) : (Math.random() < .5 ? 'sup' : 'dps');
+  const members = ROLES.filter(id => cls(id) === preyCls);
+  const preys = S.opts.prey ? [me, pick(members.filter(id => id !== me))] : shuffle(members).slice(0, 2);
+  const startCard = Object.assign({}, card);
+  const ns = preys.filter(id => card[id] === 0 || card[id] === 180), ew = preys.filter(id => card[id] === 90 || card[id] === 270);
+  const swapInto = (id, c) => { const other = members.find(x => x !== id && card[x] === c); const old = card[id]; card[id] = c; card[other] = old; };
+  if (ew.length === 1) swapInto(ew[0], card[ns[0]] === 0 ? 180 : 0);
+  if (ew.length === 2) { const w = ew.find(id => card[id] === 270), e = ew.find(id => card[id] === 90); swapInto(w, 0); swapInto(e, 180); }
+  const iceIds = ROLES.filter(id => cls(id) !== preyCls);
+  const mr = c => ROLES.find(id => card[id] === c && cls(id) === preyCls);
+  const nm = c => ROLES.find(id => card[id] === c && cls(id) !== preyCls);
+  at(1, () => {
+    preys.forEach(id => S.marks[id].prey = true);
+    iceIds.forEach(id => S.marks[id].ice = true);
+    ROLES.forEach(id => tgt(id, add(P(13, card[id]), P(0.6, card[id] + (cls(id) === 'sup' ? 90 : -90)))));
+    const moved = startCard[me] !== card[me];
+    note('Sanctity 2: fire / ice pairs', `<p>Pairs at the cardinals, halfway out: G1 north, G2 south (tank + ranged), healer + melee east/west (G1 west, G2 east). Prey (meteors) must be north/south: a prey player on east/west swaps with their same-role player on north/south.</p>${you(`stand at ${DIRNAME(card[me])}${moved ? ' (you swapped for the prey)' : ''}${S.marks[me].prey ? ', you have Prey' : ''}${S.marks[me].ice ? ', you have an ice circle: share it with your partner' : ''}.`)}`);
+  });
+  cast('Noudenet', 'Holy Comet', 1, 16);
+  cast('Charibert', "The Heavens' Stake", 1, 9);
+  cast('Haumeric', 'Hiemal Storm', 1, 9);
+  [45, 135, 225, 315].forEach(a => {
+    haz({ shape: 'circle', c: P(12, a), r: 6, tShow: 6.5, tHit: 9, label: "Hit by Heavens' Stake (fire)", tip: 'Stay at your cardinal with your partner.' });
+    haz({ shape: 'circle', c: P(12, a), r: 6, tShow: 9, tHit: 9, tEnd: 99, persist: true, arm: 0.6, style: 'fire', label: 'Walked through a fire puddle (Burns)', tip: 'Path around the fire puddles at the intercards.' });
+  });
+  haz({ shape: 'donut', c: { x: 0, y: 0 }, r0: 18.5, r1: 30, tShow: 6.5, tHit: 9, label: "Hit by Heavens' Stake (edge donut)", tip: 'Stand about halfway to the wall, not at the edge.' });
+  at(9, () => {
+    const hits = {};
+    iceIds.forEach(id => {
+      const c = { x: S.players[id].x, y: S.players[id].y };
+      const inn = alive().filter(q => dist(q, c) <= 4.5);
+      inn.forEach(q => hits[q.id] = (hits[q.id] || 0) + 1);
+      fx({ shape: 'circle', c, r: 4.5 }, { col: '140,210,255' });
+      if (inn.length !== 2) inn.forEach(q => fail(q, inn.length < 2 ? 'Took Hiemal Storm alone' : 'Hiemal Storm hit more than 2', 'Exactly two per ice circle: you and your partner.'));
+      haz({ shape: 'circle', c, r: 4, tShow: 9, tHit: 9, tEnd: 99, persist: true, arm: 1.5, style: 'ice', label: 'Walked through an ice puddle (Frostbite)', tip: 'Leave the ice puddle right after it drops and path around the others.' });
+    });
+    Object.entries(hits).forEach(([id, n]) => { if (n > 1) fail(S.players[id], 'Hit by two ice circles', 'Keep pairs apart.'); });
+    if (!hits[me]) fail(S.players[me], 'Left your partner during Hiemal Storm', 'Stack with your cardinal partner to share the ice.');
+    ROLES.forEach(id => S.marks[id].ice = false);
+  });
+  // first towers
+  const quads = [0, 90, 180, 270], outer = {};
+  quads.forEach(c => { const n = Math.random() < .45 ? 2 : 1; outer[c] = shuffle([-25, 0, 25]).slice(0, n).sort((a, b) => a - b).map(o => norm(c + o)); });
+  const nIn = quads.filter(c => outer[c].length === 1).length;
+  let innerFree = shuffle(quads).slice(0, nIn);
+  const t1 = {}; // id -> {ang, r}
+  const preyN = mr(0), preyS = mr(180);
+  quads.forEach(c => {
+    const m = mr(c), n = nm(c), opts = outer[c];
+    if (opts.length === 1) { t1[m] = { a: opts[0], r: 19 }; return; }
+    if (m === preyN || m === preyS) return; // decided below
+    t1[m] = { a: opts[1], r: 19 }; t1[n] = { a: opts[0], r: 19 }; // clockwise-most to meteor role
+  });
+  // prey with 2 options: maximise distance to the other prey tower
+  const optsFor = id => outer[card[id]];
+  let best = null;
+  optsFor(preyN).forEach(a => optsFor(preyS).forEach(b => { const d = dist(P(19, a), P(19, b)); if (!best || d > best.d) best = { a, b, d }; }));
+  [[preyN, best.a], [preyS, best.b]].forEach(([id, a]) => {
+    t1[id] = { a, r: 19 };
+    const os = optsFor(id); if (os.length === 2) t1[nm(card[id])] = { a: os.find(x => x !== a), r: 19 };
+  });
+  quads.forEach(c => {
+    const n = nm(c); if (t1[n]) return;
+    innerFree.sort((x, y) => norm(x - c) - norm(y - c));
+    const a = innerFree.shift(); t1[n] = { a, r: 4.5 };
+  });
+  at(10, () => {
+    ROLES.forEach(id => S.towers.push(Object.assign({ r: 2.6, tShow: 10, tHit: 16, who: id }, P(t1[id].r, t1[id].a))));
+    const mine = t1[me];
+    const q = outer[card[me]].length;
+    note('First towers', `<p>Your quadrant = your cardinal and the two spots beside it. Meteor role (same role as Prey) always goes out. If your quadrant has two outer towers, both of you go out; otherwise the non-meteor player goes in and takes the first free inner tower clockwise from their cardinal. North/south Prey pick the outer tower farthest from the other Prey.</p>${you(`your quadrant (${DIRNAME(card[me])}) has ${q} outer tower${q > 1 ? 's' : ''} → ${mine.r > 10 ? 'go OUT' : 'go IN'}${cls(me) === preyCls ? ' (meteor role)' : ''}.`)}`);
+  });
+  at(9.1, () => ROLES.forEach(id => { const tw = t1[id]; tgt(id, tw.r > 10 ? P(19, tw.a) : [P(3, card[id]), P(4.5, tw.a)]); }));
+  at(16, () => checkTowers('Meteor role always goes out. Two outer towers in your quadrant → both out. Inner players take the first free inner tower clockwise from their cardinal.'));
+  at(16.1, () => { S.towers = []; });
+  // meteors
+  const endCard = { [preyN]: 180, [preyS]: 0 };
+  const runT0 = 16.2, runT1 = 28.5;
+  S.dyn.push(() => {
+    if (S.t < runT0) return;
+    preys.forEach(id => {
+      const a0 = t1[id].a, total = norm(endCard[id] - a0) || 360;
+      const other = preys.find(x => x !== id);
+      const lastArc = Math.max(100, Math.min(155, total - 50, norm(t1[other].a - a0) - 22));
+      let a;
+      if (S.t < 16.5) a = a0;
+      else if (S.t <= 25.5) a = a0 + lastArc * Math.min(1, (S.t - 16.5) / 9);
+      else a = a0 + lastArc + (total - lastArc) * Math.min(1, (S.t - 25.5) / 2.5);
+      tgt(id, P(19.3, a));
+    });
+  });
+  for (let k = 0; k < 7; k++) at(16.5 + 1.5 * k, () => {
+    preys.forEach(id => {
+      const p = S.players[id], c = { x: p.x, y: p.y };
+      const close = S.meteors.find(m => dist(m, c) < METEOR_GAP);
+      if (close) fail(p, 'Meteors landed too close together (Holy Impact wipe)', 'Prey: start running clockwise along the wall as soon as your tower resolves and keep a steady pace (one meteor every ~8y). Your 7th meteor should land about 45° short of the opposite cardinal so it stays clear of the other Prey\'s first meteor.');
+      S.meteors.push(Object.assign({ t0: S.t, owner: id }, c));
+    });
+    if (k === 6) ROLES.forEach(id => S.marks[id].prey = false);
+  });
+  at(16.2, () => note('Meteor run + second towers', `<p>Prey players run clockwise along the wall and end at the opposite cardinal. Second towers: meteor role takes the cardinals (Prey end on N/S), non-meteor role takes the intercard clockwise of their ice spot. Outside players use Arm's Length (<kbd>E</kbd>) for Faith Unmoving; inside players stand between the middle and their tower and ride the knockback.</p>${you(S.marks[me].prey ? `run clockwise to ${DIRNAME(endCard[me])}, don't stop.` : `take the ${cls(me) === preyCls ? 'cardinal ' + DIRNAME(card[me]) : 'intercard ' + DIRNAME(card[me] + 45)} tower${t1[me].r < 10 && cls(me) !== preyCls ? ': you are inside, so ride the knockback' : ': use Arm\'s Length'}.`)}`));
+  // second towers
+  const t2 = {};
+  ROLES.forEach(id => { t2[id] = cls(id) === preyCls ? (endCard[id] != null ? endCard[id] : card[id]) : norm(card[id] + 45); });
+  at(22, () => {
+    ROLES.forEach(id => S.towers.push(Object.assign({ r: 2.6, tShow: 22, tHit: 30.2, who: id }, P(19, t2[id]))));
+    O.grin = { kind: 'knight', name: 'Grinnaux', x: 0, y: 0, face: 0 };
+    cast('Grinnaux', 'Faith Unmoving', 24, 29.6);
+  });
+  at(22.4, () => ROLES.forEach(id => { if (preys.includes(id)) return; if (t1[id].r > 10) tgt(id, arcPts(t1[id].a, t2[id], 19.3).concat([P(19, t2[id])])); }));
+  at(29.7, () => ROLES.forEach(id => tgt(id, P(19, t2[id]))));
+  at(26, () => ROLES.forEach(id => { if (t1[id].r < 10) tgt(id, P(5, t2[id])); }));
+  at(28.3, () => ROLES.forEach(id => { const p = S.players[id]; if (id !== me || S.opts.auto) { if (Math.hypot(p.x, p.y) > 10) p.kbUntil = S.t + 6; } }));
+  at(29.6, () => knockback(14, 'Faith Unmoving'));
+  at(30.2, () => checkTowers('Second towers: meteor role takes cardinals (Prey end north/south), non-meteor role takes the intercard clockwise of their ice spot.'));
+  at(30.6, () => { S.towers = []; delete O.grin; delete O.haum; delete O.noud; delete O.char; });
+  S.dur = 31.5;
+}
+function knockback(d, name) {
+  alive().forEach(p => {
+    if (p.kbUntil > S.t) return;
+    const r = Math.hypot(p.x, p.y), u = r < 0.2 ? P(1, rnd(360)) : { x: p.x / r, y: p.y / r };
+    let to = { x: p.x + u.x * d, y: p.y + u.y * d };
+    const rr = Math.hypot(to.x, to.y), wall = rr > WALL;
+    if (wall) to = { x: to.x / rr * WALL, y: to.y / rr * WALL };
+    p.kb = { from: { x: p.x, y: p.y }, to, t0: S.t, dur: 0.45, wall };
+  });
+  fx({ shape: 'circle', c: { x: 0, y: 0 }, r: 6 }, { col: '200,200,255', dur: 0.6 });
+}
+
+// ===== Ultimate End =====
+function secEnd() {
+  const O = S.objs;
+  if (S.fresh) placeLoose();
+  O.thordan = Object.assign({ kind: 'boss', name: 'Thordan', face: 180 }, P(15, 0));
+  ROLES.forEach((id, i) => tgt(id, add(P(6, 180), form(i, 1.2))));
+  cast('Thordan', 'Ultimate End', 0, 5);
+  note('Ultimate End', '<p>Heavy raidwide: everyone mitigates. Then Thordan comes to the middle for two Broad Swings.</p>');
+  const broad = t0 => at(t0, () => {
+    Object.assign(O.thordan, { x: 0, y: 0 });
+    const tg = pick(ROLES), f = angTo({ x: 0, y: 0 }, S.players[tg]);
+    O.thordan.face = f;
+    cast('Thordan', 'Broad Swing', t0, t0 + 3);
+    const right = Math.random() < .5;
+    const order = right ? [[0, 120], [240, 360], [120, 240]] : [[240, 360], [0, 120], [120, 240]];
+    order.forEach(([a0, a1], i) => {
+      const tHit = t0 + 3.4 + i * 1.2;
+      haz({ shape: 'sector', c: { x: 0, y: 0 }, a0: norm(f + a0), a1: norm(f + a1), len: 30, tShow: tHit - 0.55, tHit, label: 'Hit by Broad Swing', tip: 'Stand behind Thordan. After his first swing, step into the side he just hit.' });
+    });
+    ROLES.forEach((id, i) => tgt(id, add(P(3.6, f + 180), form(i, 0.7))));
+    at(t0 + 3.5, () => ROLES.forEach((id, i) => tgt(id, add(P(3.6, f + (right ? 60 : -60)), form(i, 0.7)))));
+    note('Broad Swing', `<p>Thordan faces ${tg}. Three swings: front-right or front-left first, then the other front side, then behind. Stand behind him, then step into the first side he hits.</p>`);
+  });
+  broad(6); broad(13);
+  at(20, () => { cast('Thordan', 'Aetheric Burst', 20, 30); note('Enrage', '<p>Aetheric Burst: kill Thordan before the cast ends. That\'s the phase.</p>'); });
+  S.dur = 22;
+}
+
+// ---------- engine ----------
+let order = [];
+function start(fromKey) {
+  const sel = fromKey || $('sec').value;
+  order = sel === 'all' ? ['strength', 'sanct1', 'sanct2', 'end'] : [sel];
+  S = { gt: 0, players: {}, mistakes: [], aiErrors: [], secIdx: 0, paused: false, toast: null,
+    opts: { hint: $('optHint').checked, stop: $('optStop').checked, auto: $('optAuto').checked, slow: $('optSlow').checked, prey: $('optPrey').checked } };
+  ROLES.forEach(id => S.players[id] = { id, x: 0, y: 0, face: 180, flash: -9, kbUntil: 0, kbUsed: false, kb: null });
+  S.sel = sel;
+  renderLog();
+  beginSection(true);
+  $('ov').hidden = true;
+  $('pause').textContent = 'Pause';
+  cv.focus?.();
+}
+function beginSection(fresh) {
+  blankSection();
+  S.fresh = fresh;
+  const key = order[S.secIdx];
+  S.secName = SECTIONS[key].name;
+  S.dur = 30;
+  SECTIONS[key].run();
+}
+function endSection() {
+  S.secIdx++;
+  if (S.secIdx >= order.length) { S.paused = true; S.done = true; showDebrief(true); return; }
+  beginSection(false);
+}
+
+const keys = new Set();
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); if (e.target === document.body || e.target === cv) e.preventDefault(); }
+  if (k === 'e' && S && !S.paused) { const p = S.players[me]; if (!p.kbUsed) { p.kbUsed = true; p.kbUntil = S.t + 6; } }
+  if ((k === 'p' || k === 'escape') && S && !S.done) togglePause();
+  if (k === 'r' && S) start(S.sel);
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+
+function togglePause() {
+  if (!S || S.done) return;
+  S.paused = !S.paused;
+  $('pause').textContent = S.paused ? 'Resume' : 'Pause';
+  if (S.paused) showPause(); else $('ov').hidden = true;
+}
+$('pause').onclick = togglePause;
+$('go').onclick = () => start();
+
+function moveToward(p, dt) {
+  const q = S.target[p.id]; if (!q || !q.length) return;
+  const tg = q[0], dx = tg.x - p.x, dy = tg.y - p.y, d = Math.hypot(dx, dy);
+  if (d < 0.06) { if (q.length > 1) q.shift(); else if (S.aiFace[p.id] != null) p.face = S.aiFace[p.id]; return; }
+  const step = Math.min(d, SPEED * dt);
+  p.x += dx / d * step; p.y += dy / d * step; p.face = angOf({ x: dx, y: dy });
+}
+function clampArena(p) { const r = Math.hypot(p.x, p.y); if (r > WALL) { p.x *= WALL / r; p.y *= WALL / r; } }
+
+function step(dt) {
+  S.t += dt; S.gt += dt;
+  const due = S.ev.filter(e => !e.done && e.t <= S.t).sort((a, b) => a.t - b.t);
+  due.forEach(e => { e.done = true; e.fn(); });
+  S.dyn.forEach(f => f());
+  // movement
+  ROLES.forEach(id => {
+    const p = S.players[id];
+    if (p.kb) {
+      const u = Math.min(1, (S.t - p.kb.t0) / p.kb.dur);
+      p.x = lerp(p.kb.from.x, p.kb.to.x, u); p.y = lerp(p.kb.from.y, p.kb.to.y, u);
+      if (u >= 1) { if (p.kb.wall) fail(p, 'Knocked into the wall', 'Outside players: press E (Arm\'s Length) before Faith Unmoving. Inside players: stand between the middle and your tower.'); p.kb = null; }
+      return;
+    }
+    if (id === me && !S.opts.auto) {
+      let vx = 0, vy = 0;
+      if (keys.has('w') || keys.has('arrowup')) vy -= 1;
+      if (keys.has('s') || keys.has('arrowdown')) vy += 1;
+      if (keys.has('a') || keys.has('arrowleft')) vx -= 1;
+      if (keys.has('d') || keys.has('arrowright')) vx += 1;
+      const m = Math.hypot(vx, vy);
+      if (m) { p.x += vx / m * SPEED * dt; p.y += vy / m * SPEED * dt; p.face = angOf({ x: vx, y: vy }); }
+    } else moveToward(p, dt);
+    clampArena(p);
+  });
+  // tethers
+  S.tethers.forEach(t => {
+    if (S.t - t.last < 0.8) return;
+    const h = S.players[t.holder];
+    for (const q of alive()) {
+      if (q.id === t.holder || dist(q, h) > 1.4) continue;
+      if (S.tethers.some(o => o !== t && o.holder === q.id)) continue;
+      const human = q.id === me && !S.opts.auto; // a real player can grab or steal a tether by accident
+      if (!human && !isTank(q.id)) continue; // AI non-tanks never take tethers
+      if (!human && isTank(t.holder)) continue; // AI tanks never steal from the other tank
+      t.holder = q.id; t.last = S.t; break;
+    }
+  });
+  // hazards
+  S.haz.forEach(h => {
+    if (h.persist) {
+      if (S.t >= h.tHit + (h.arm || 0) && S.t <= h.tEnd) alive().forEach(p => { if (!p.kb && !h.hitIds.has(p.id) && inside(h, p)) { h.hitIds.add(p.id); fail(p, h.label, h.tip); } });
+      return;
+    }
+    if (!h.done && S.t >= h.tHit) {
+      h.done = true;
+      const c = cOf(h); if (c) h.fixC = { x: c.x, y: c.y };
+      if (h.shape === 'circle') h.fixR = rOf(h);
+      if (h.onHit) h.onHit(h);
+      else alive().forEach(p => { if (inside(h, p) && !(h.exempt && h.exempt(p))) fail(p, h.label, h.tip); });
+    }
+  });
+  S.haz = S.haz.filter(h => h.persist || !h.done || S.t - h.tHit < 0.4);
+  S.fx = S.fx.filter(f => S.t - f.t0 < f.dur);
+  if (S.t >= S.dur) endSection();
+}
+
+// ---------- rendering ----------
+let W = 900, SC = 1, CX = 450, CY = 450;
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const size = Math.max(200, Math.round(Math.min(r.width, r.height) * dpr));
+  if (cv.width !== size) { cv.width = size; cv.height = size; }
+  W = size; CX = CY = size / 2; SC = size / 2 / 28.5;
+}
+const X = p => CX + p.x * SC, Y = p => CY + p.y * SC;
+function circlePath(c, r) { ctx.beginPath(); ctx.arc(X(c), Y(c), r * SC, 0, Math.PI * 2); }
+
+let floorCache = null;
+function drawFloor() {
+  if (!floorCache || floorCache.width !== W) {
+    floorCache = document.createElement('canvas'); floorCache.width = floorCache.height = W;
+    const g = floorCache.getContext('2d');
+    const grd = g.createRadialGradient(CX, CY, 0, CX, CY, ARENA * SC);
+    grd.addColorStop(0, '#2c3442'); grd.addColorStop(.7, '#1f2531'); grd.addColorStop(1, '#151a23');
+    g.fillStyle = grd; g.beginPath(); g.arc(CX, CY, ARENA * SC, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(210,173,98,.16)'; g.lineWidth = Math.max(1, SC * 0.08);
+    for (let i = 0; i < 32; i++) { const a = i * 360 / 32, p0 = P(8, a), p1 = P(ARENA, a); g.beginPath(); g.moveTo(X(p0), Y(p0)); g.lineTo(X(p1), Y(p1)); g.stroke(); }
+    [8, 14.5].forEach(r => { g.beginPath(); g.arc(CX, CY, r * SC, 0, Math.PI * 2); g.stroke(); });
+    g.strokeStyle = 'rgba(210,173,98,.32)'; g.beginPath(); g.arc(CX, CY, 3 * SC, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#b8954f'; g.lineWidth = SC * 0.45; g.beginPath(); g.arc(CX, CY, ARENA * SC, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(210,173,98,.5)'; g.lineWidth = SC * 0.12;
+    for (let i = 0; i < 64; i++) { const a = i * 360 / 64, p0 = P(ARENA - 0.6, a), p1 = P(ARENA + 0.2, a); g.beginPath(); g.moveTo(X(p0), Y(p0)); g.lineTo(X(p1), Y(p1)); g.stroke(); }
+    WAYMARKS.forEach(([lab, a, col]) => {
+      const c = P(19.5, a), r = 1.1 * SC;
+      g.strokeStyle = col; g.lineWidth = SC * 0.16; g.fillStyle = col + '22';
+      g.beginPath(); if (/\d/.test(lab)) g.rect(X(c) - r, Y(c) - r, r * 2, r * 2); else g.arc(X(c), Y(c), r, 0, Math.PI * 2);
+      g.fill(); g.stroke();
+      g.fillStyle = col; g.font = `700 ${SC * 1.25}px Cinzel, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(lab, X(c), Y(c) + SC * 0.06);
+    });
+  }
+  ctx.drawImage(floorCache, 0, 0);
+}
+function hazPath(h) {
+  const c = cOf(h);
+  ctx.beginPath();
+  switch (h.shape) {
+    case 'circle': ctx.arc(X(c), Y(c), (h.fixR ?? rOf(h)) * SC, 0, Math.PI * 2); break;
+    case 'donut': ctx.arc(X(c), Y(c), Math.min(h.r1, ARENA) * SC, 0, Math.PI * 2); ctx.arc(X(c), Y(c), h.r0 * SC, 0, Math.PI * 2, true); break;
+    case 'line': { const dx = h.b.x - h.a.x, dy = h.b.y - h.a.y, L = Math.hypot(dx, dy), nx = -dy / L * h.w, ny = dx / L * h.w;
+      ctx.moveTo(X({ x: h.a.x + nx, y: h.a.y + ny }), Y({ x: h.a.x + nx, y: h.a.y + ny })); ctx.lineTo(X({ x: h.b.x + nx, y: h.b.y + ny }), Y({ x: h.b.x + nx, y: h.b.y + ny }));
+      ctx.lineTo(X({ x: h.b.x - nx, y: h.b.y - ny }), Y({ x: h.b.x - nx, y: h.b.y - ny })); ctx.lineTo(X({ x: h.a.x - nx, y: h.a.y - ny }), Y({ x: h.a.x - nx, y: h.a.y - ny })); ctx.closePath(); break; }
+    case 'cone': { const a0 = (h.dir - h.half - 90) * D2R, a1 = (h.dir + h.half - 90) * D2R; ctx.moveTo(X(c), Y(c)); ctx.arc(X(c), Y(c), Math.min(h.len, 23) * SC, a0, a1); ctx.closePath(); break; }
+    case 'sector': { const span = norm(h.a1 - h.a0) || 360; const a0 = (h.a0 - 90) * D2R, a1 = (h.a0 + span - 90) * D2R; ctx.moveTo(X(c), Y(c)); ctx.arc(X(c), Y(c), Math.min(h.len, ARENA) * SC, a0, a1); ctx.closePath(); break; }
+  }
+}
+function drawHazards() {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(CX, CY, (ARENA + 0.3) * SC, 0, Math.PI * 2); ctx.clip();
+  S.haz.forEach(h => {
+    if (S.t < h.tShow) return;
+    if (h.persist) {
+      hazPath(h);
+      const armed = S.t >= h.tHit + (h.arm || 0);
+      ctx.fillStyle = h.style === 'ice' ? `rgba(130,205,255,${armed ? .42 : .2})` : `rgba(255,96,40,${armed ? .42 : .2})`;
+      ctx.fill(); ctx.strokeStyle = h.style === 'ice' ? 'rgba(170,225,255,.8)' : 'rgba(255,150,80,.8)'; ctx.lineWidth = SC * .12; ctx.stroke();
+      return;
+    }
+    if (h.done) { hazPath(h); ctx.fillStyle = `rgba(255,70,40,${.45 * (1 - (S.t - h.tHit) / 0.4)})`; ctx.fill(); return; }
+    const u = Math.max(0, Math.min(1, (S.t - h.tShow) / Math.max(0.01, h.tHit - h.tShow)));
+    hazPath(h);
+    if (h.style === 'void') { ctx.fillStyle = 'rgba(12,6,20,.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(150,40,70,.9)'; ctx.lineWidth = SC * .22; ctx.stroke(); }
+    else if (h.style === 'orb') { const c = cOf(h); ctx.fillStyle = `rgba(255,210,120,${.12 + .25 * u})`; ctx.fill(); ctx.strokeStyle = 'rgba(255,220,150,.55)'; ctx.lineWidth = SC * .1; ctx.stroke(); circlePath(c, 0.9); ctx.fillStyle = '#fff3c4'; ctx.fill(); }
+    else if (h.style === 'stack') { ctx.strokeStyle = 'rgba(255,210,90,.9)'; ctx.lineWidth = SC * .18; ctx.setLineDash([SC * .6, SC * .4]); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,210,90,.12)'; ctx.fill(); }
+    else { ctx.fillStyle = `rgba(255,140,50,${.16 + .22 * u})`; ctx.fill(); ctx.strokeStyle = 'rgba(255,170,90,.75)'; ctx.lineWidth = SC * .1; ctx.stroke(); }
+  });
+  S.fx.forEach(f => { const u = (S.t - f.t0) / f.dur; circlePath(f.c, f.r); ctx.fillStyle = `rgba(${f.col},${.4 * (1 - u)})`; ctx.fill(); });
+  ctx.restore();
+}
+function drawTowers() {
+  S.towers.forEach(tw => {
+    if (S.t < tw.tShow) return;
+    const u = Math.max(0, Math.min(1, (S.t - tw.tShow) / (tw.tHit - tw.tShow)));
+    const n = alive().filter(q => dist(q, tw) <= tw.r).length;
+    circlePath(tw, tw.r); ctx.fillStyle = n === 1 ? 'rgba(110,200,140,.25)' : 'rgba(255,190,70,.22)'; ctx.fill();
+    ctx.strokeStyle = n === 1 ? '#7fd9a0' : '#ffc451'; ctx.lineWidth = SC * .2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(X(tw), Y(tw), (tw.r + .45) * SC, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = SC * .12; ctx.stroke();
+  });
+}
+const IMG = {}; // no character art: actors draw as markers
+function drawActor(o) {
+  if (o.hidden) return;
+  const big = o.kind === 'boss' ? 1.7 : o.kind === 'eye' ? 1.6 : 1.15;
+  const im = IMG[o.name];
+  if (o.kind !== 'eye' && im && im.complete && im.naturalWidth) {
+    // floor marker: shadow + facing pointer, then the figure standing on it
+    ctx.beginPath(); ctx.ellipse(X(o), Y(o), big * SC, big * SC * .55, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill();
+    ctx.strokeStyle = o.kind === 'boss' ? '#f0d38c' : '#b9bfcc'; ctx.lineWidth = SC * .14; ctx.stroke();
+    ctx.save(); ctx.translate(X(o), Y(o)); ctx.rotate(o.face * D2R);
+    ctx.beginPath(); ctx.moveTo(0, -big * SC * 1.9); ctx.lineTo(big * SC * .55, -big * SC * 1.05); ctx.lineTo(-big * SC * .55, -big * SC * 1.05); ctx.closePath();
+    ctx.fillStyle = o.kind === 'boss' ? '#f0d38c' : '#ffe9a8'; ctx.fill(); ctx.restore();
+    const h = (o.kind === 'boss' ? 10 : 5.5) * SC, w = h * im.naturalWidth / im.naturalHeight;
+    ctx.save(); ctx.globalAlpha = .95; ctx.drawImage(im, X(o) - w / 2, Y(o) - h * .9, w, h); ctx.restore();
+    if (o.gaze) { circlePath(o, big + .7); ctx.strokeStyle = 'rgba(255,70,70,.9)'; ctx.lineWidth = SC * .2; ctx.setLineDash([SC * .4, SC * .3]); ctx.stroke(); ctx.setLineDash([]); }
+    label(o, o.name, big + .5);
+    return;
+  }
+  if (o.kind === 'eye') {
+    ctx.save(); ctx.translate(X(o), Y(o));
+    ctx.beginPath(); ctx.ellipse(0, 0, big * SC * 1.4, big * SC * .8, 0, 0, Math.PI * 2); ctx.fillStyle = '#3a0c10'; ctx.fill(); ctx.strokeStyle = '#ff4a4a'; ctx.lineWidth = SC * .2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, big * SC * .45, 0, Math.PI * 2); ctx.fillStyle = '#ff3b3b'; ctx.fill(); ctx.restore();
+    label(o, 'Eye', big + .9); return;
+  }
+  ctx.save(); ctx.translate(X(o), Y(o)); ctx.rotate(o.face * D2R);
+  ctx.beginPath(); ctx.moveTo(0, -big * SC * 1.55); ctx.lineTo(big * SC * .55, -big * SC * .8); ctx.lineTo(-big * SC * .55, -big * SC * .8); ctx.closePath();
+  ctx.fillStyle = o.kind === 'boss' ? '#f0d38c' : o.kind === 'paladin' ? '#ffe9a8' : '#c9ccd6'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, big * SC, 0, Math.PI * 2);
+  ctx.fillStyle = o.kind === 'boss' ? '#5a4520' : o.kind === 'paladin' ? '#4b4a3a' : '#3a3f4c'; ctx.fill();
+  ctx.strokeStyle = o.kind === 'boss' ? '#f0d38c' : '#b9bfcc'; ctx.lineWidth = SC * .16; ctx.stroke();
+  ctx.restore();
+  if (o.gaze) { circlePath(o, big + .7); ctx.strokeStyle = 'rgba(255,70,70,.8)'; ctx.lineWidth = SC * .18; ctx.setLineDash([SC * .4, SC * .3]); ctx.stroke(); ctx.setLineDash([]); }
+  label(o, o.name, big + .9);
+}
+function label(o, text, off) {
+  ctx.font = `600 ${Math.max(10, SC * .78)}px 'Barlow Condensed', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(text, X(o) + 1, Y(o) + off * SC + 1);
+  ctx.fillStyle = '#e9e4d8'; ctx.fillText(text, X(o), Y(o) + off * SC);
+}
+const ROLECOL = { T: '#4377e0', H: '#3fae62', M: '#cf4a40', R: '#cf4a40' };
+const ACTOR_ORDER = o => o.y; // draw northern figures first so southern ones stand in front
+function drawPlayers() {
+  // tethers
+  S.tethers.forEach(t => { const s = S.objs[t.src], h = S.players[t.holder]; if (!s) return; ctx.beginPath(); ctx.moveTo(X(s), Y(s)); ctx.lineTo(X(h), Y(h)); ctx.strokeStyle = isTank(t.holder) ? '#7aa7ff' : '#ffd84a'; ctx.lineWidth = SC * .22; ctx.stroke(); });
+  // meteors
+  S.meteors.forEach(m => { circlePath(m, METEOR_GAP); ctx.strokeStyle = 'rgba(255,90,90,.25)'; ctx.lineWidth = SC * .08; ctx.stroke(); circlePath(m, 1.3); ctx.fillStyle = '#7a1f1f'; ctx.fill(); ctx.strokeStyle = '#ff8a6a'; ctx.lineWidth = SC * .14; ctx.stroke(); });
+  ROLES.forEach(id => {
+    const p = S.players[id], m = S.marks[id];
+    if (m.light) { circlePath(p, 5); ctx.strokeStyle = 'rgba(180,140,255,.55)'; ctx.lineWidth = SC * .1; ctx.stroke(); }
+  });
+  // hint ghost
+  if (S.opts.hint && !S.opts.auto && S.target[me] && S.target[me].length) {
+    const q = S.target[me][S.target[me].length - 1];
+    circlePath(q, 1.2); ctx.setLineDash([SC * .35, SC * .3]); ctx.strokeStyle = 'rgba(210,173,98,.9)'; ctx.lineWidth = SC * .15; ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(X(S.players[me]), Y(S.players[me])); ctx.lineTo(X(q), Y(q)); ctx.strokeStyle = 'rgba(210,173,98,.25)'; ctx.lineWidth = SC * .08; ctx.stroke();
+  }
+  ROLES.forEach(id => {
+    const p = S.players[id], m = S.marks[id], r = 0.85;
+    if (id === me) {
+      ctx.save(); ctx.translate(X(p), Y(p)); ctx.rotate(p.face * D2R);
+      ctx.beginPath(); ctx.moveTo(0, -r * SC * 2.1); ctx.lineTo(r * SC * .7, -r * SC * 1.05); ctx.lineTo(-r * SC * .7, -r * SC * 1.05); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+    }
+    circlePath(p, r); ctx.fillStyle = ROLECOL[INFO[id].c]; ctx.fill();
+    ctx.lineWidth = SC * (id === me ? .28 : .12); ctx.strokeStyle = id === me ? '#ffffff' : 'rgba(0,0,0,.6)'; ctx.stroke();
+    if (S.t - p.flash < 0.6) { circlePath(p, r + .5); ctx.strokeStyle = 'rgba(255,70,50,.95)'; ctx.lineWidth = SC * .2; ctx.stroke(); }
+    if (p.kbUntil > S.t) { circlePath(p, r + .35); ctx.strokeStyle = 'rgba(160,220,255,.9)'; ctx.lineWidth = SC * .12; ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(9, SC * .7)}px 'Barlow Condensed', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(id, X(p), Y(p) + SC * .04);
+    // head markers
+    const hx = X(p), hy = Y(p) - SC * 1.9;
+    if (m.dive) { ctx.beginPath(); ctx.moveTo(hx - SC * .6, hy - SC * .4); ctx.lineTo(hx + SC * .6, hy - SC * .4); ctx.lineTo(hx, hy + SC * .4); ctx.closePath(); ctx.fillStyle = '#5aa0ff'; ctx.fill(); }
+    if (m.prey) { ctx.beginPath(); ctx.arc(hx, hy, SC * .55, 0, Math.PI * 2); ctx.fillStyle = '#e8443a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = SC * .1; ctx.stroke(); }
+    if (m.ice) { ctx.save(); ctx.translate(hx + (m.prey ? SC * 1.3 : 0), hy); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#9ed8ff'; ctx.fillRect(-SC * .4, -SC * .4, SC * .8, SC * .8); ctx.restore(); }
+    if (m.sword) { ctx.fillStyle = '#ffd34d'; ctx.font = `700 ${SC * .95}px Cinzel, serif`; ctx.fillText(m.sword === 1 ? 'I' : 'II', hx, hy); }
+  });
+}
+function drawCasts() {
+  const now = S.casts.filter(c => S.t >= c.t0 && S.t < c.t1).slice(-3);
+  const w = Math.min(W * .42, 360 * (W / 900) * 1.2), h = Math.max(14, W * .018), x = W * .02;
+  now.forEach((c, i) => {
+    const y = W * .02 + i * (h * 2.4);
+    ctx.font = `600 ${h * .9}px 'Barlow Condensed', sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillStyle = '#d2ad62'; ctx.fillText(`${c.who}: ${c.name}`, x, y + h);
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x, y + h * 1.05, w, h * .55);
+    ctx.fillStyle = '#f0d38c'; ctx.fillRect(x, y + h * 1.05, w * (S.t - c.t0) / (c.t1 - c.t0), h * .55);
+  });
+  // section + timer
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.font = `600 ${Math.max(12, W * .018)}px 'Barlow Condensed', sans-serif`;
+  ctx.fillStyle = '#98a2b3'; ctx.fillText(`${S.secName}  ·  ${S.t.toFixed(1)}s`, W * .98, W * .02);
+  const p = S.players[me];
+  if (!p.kbUsed) { ctx.fillStyle = '#9ed8ff'; ctx.fillText("Arm's Length ready (E)", W * .98, W * .02 + W * .026); }
+  else if (p.kbUntil > S.t) { ctx.fillStyle = '#9ed8ff'; ctx.fillText(`Knockback immune ${(p.kbUntil - S.t).toFixed(1)}s`, W * .98, W * .02 + W * .026); }
+  if (S.opts.auto) { ctx.fillStyle = '#d2ad62'; ctx.fillText('Demo: AI is playing your spot', W * .98, W * .02 + W * .052); }
+  if (S.toast && S.gt - S.toast.t0 < 2.4) {
+    const a = 1 - Math.max(0, (S.gt - S.toast.t0 - 1.8) / .6);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `700 ${Math.max(14, W * .026)}px 'Barlow', sans-serif`;
+    ctx.fillStyle = `rgba(0,0,0,${.6 * a})`; const tw = ctx.measureText('Mistake: ' + S.toast.text).width;
+    ctx.fillRect(CX - tw / 2 - 14, W * .955 - W * .04, tw + 28, W * .05);
+    ctx.fillStyle = `rgba(236,106,70,${a})`; ctx.fillText('Mistake: ' + S.toast.text, CX, W * .955);
+  }
+}
+function render() {
+  resize();
+  ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, W, W);
+  drawFloor();
+  if (!S) return;
+  drawHazards();
+  drawTowers();
+  Object.values(S.objs).sort((a, b) => ACTOR_ORDER(a) - ACTOR_ORDER(b)).forEach(drawActor);
+  drawPlayers();
+  drawCasts();
+}
+let last = performance.now();
+function frame(now) {
+  const real = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S && !S.paused) {
+    let dt = real * (S.opts.slow ? 0.7 : 1);
+    while (dt > 0 && !S.paused) { const d = Math.min(dt, 1 / 60); step(d); dt -= d; }
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+// ---------- overlays ----------
+function showIntro() {
+  $('ovCard').innerHTML = `<h2>Thordan Drill</h2>
+  <p>Practice DSR phase 2 with the LPDU toolbox strat. Pick your spot on the right, choose where to start, and pull.</p>
+  <p>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. The dashed gold ring shows where your spot should be (turn it off once you know the strat). Tick "Demo" to watch a clean run first.</p>
+  <div class="row" style="margin-top:12px"><button class="main" id="ovGo">Pull as ${me}</button></div>`;
+  $('ovGo').onclick = () => start();
+  $('ov').hidden = false;
+}
+function showPause() {
+  $('ovCard').innerHTML = `<h2>Paused</h2><p>${S.secName}, ${S.t.toFixed(1)}s in.</p><div class="row" style="margin-top:12px"><button class="main" id="ovRes">Resume</button><button class="ghost" id="ovRe">Re-pull</button></div>`;
+  $('ovRes').onclick = togglePause; $('ovRe').onclick = () => start(S.sel);
+  $('ov').hidden = false;
+}
+function showDebrief(finished) {
+  const ms = S.mistakes;
+  const head = finished ? (ms.length ? `Cleared with ${ms.length} mistake${ms.length > 1 ? 's' : ''}` : 'Clean run') : 'Mistake';
+  $('ovCard').innerHTML = `<h2 class="${finished && !ms.length ? 'ok' : ''}">${head}</h2>
+    ${finished && !ms.length ? `<p>No mistakes as ${me}. Try another spot, or turn the gold hint ring off.</p>` : ''}
+    <ul class="debrief">${ms.map(m => `<li><b>${m.label}</b><br><span class="tag">${m.sec} · ${m.lt.toFixed(1)}s</span>${m.tip ? `<br><span class="small">${m.tip}</span>` : ''}</li>`).join('')}</ul>
+    ${S.aiErrors.length ? `<p class="small">AI slips this pull (a sim bug, not you): ${S.aiErrors.length}</p>` : ''}
+    <div class="row" style="margin-top:12px"><button class="main" id="ovRe">Re-pull</button>${!finished ? '<button class="ghost" id="ovCont">Keep going</button>' : ''}</div>`;
+  $('ovRe').onclick = () => start(S.sel);
+  if (!finished) $('ovCont').onclick = () => { S.paused = false; $('ov').hidden = true; };
+  $('ov').hidden = false;
+}
+
+// debug hook for automated checks
+window.__td = { get S() { return S; }, step: n => { for (let i = 0; i < n; i++) step(1 / 60); }, start: (sec, role, auto) => { if (role) { me = role; } $('optAuto').checked = !!auto; start(sec); },
+  sim: (sec, role) => { me = role; $('optAuto').checked = true; $('optStop').checked = false; start(sec); let n = 0; while (!S.done && n < 60 * 400) { step(1 / 60); n++; } return { mistakes: S.mistakes.map(m => m.label + ' @' + m.sec + ' ' + m.lt.toFixed(1)), ai: S.aiErrors }; } };
+
+showIntro();
+requestAnimationFrame(frame);
+})();
+</script>

@@ -1,0 +1,18 @@
+{
+    "Author": "YousifAlSaeed",
+    "Name": "Thordinnx",
+    "MinimumDalamudVersion": "15.0.3.5",
+    "Punchline": "Practice DSR phase 2 solo. Go to an inn and start a pull.",
+    "Description": "Loads the King Thordan arena client-side from any inn, with a full bot party running the LPDU strat. Pick your role and practice Strength of the Ward, both halves of Sanctity of the Ward, and Ultimate End.",
+    "RepoUrl": "https://github.com/YousifAlSaeed/thordinnx",
+    "IconUrl": "https://raw.githubusercontent.com/YousifAlSaeed/thordinnx/main/images/icon.png",
+    "Tags": [
+        "dsr",
+        "dragonsong",
+        "thordan",
+        "lpdu",
+        "ultimate",
+        "practice",
+        "simulator"
+    ]
+}

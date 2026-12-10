@@ -1,0 +1,12 @@
+.vs/
+obj/
+/logs/
+/docs/
+/Reference/
+bin/
+.idea/
+FFXIV-RaidsRewritten-Reference.md
+*.user
+__pycache__
+/tools/.venv/
+TestResults/

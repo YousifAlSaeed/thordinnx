@@ -1,0 +1,65 @@
+name: Release plugin
+
+# Run from the Actions tab: builds the plugin, publishes it as a GitHub release and points
+# pluginmaster.json (the in-game install link) at it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2022
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+
+    - name: Install .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Download Dalamud
+      run: |
+        Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+        Expand-Archive -Force latest.zip "$env:AppData\XIVLauncher\addon\Hooks\dev"
+
+    - name: Build
+      run: dotnet build Thordinnx/Thordinnx.csproj --configuration Release
+
+    - name: Publish release and update pluginmaster.json
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $out = "Thordinnx/bin/Release/Thordinnx"
+        $manifest = Get-Content "$out/Thordinnx.json" -Raw | ConvertFrom-Json
+        $version = $manifest.AssemblyVersion
+        $repo = "${{ github.repository }}"
+        gh release create "v$version" "$out/latest.zip" --title "Thordinnx $version" --notes "Thordinnx $version" --target "${{ github.sha }}"
+        $download = "https://github.com/$repo/releases/download/v$version/latest.zip"
+        $entry = [ordered]@{
+          Author              = $manifest.Author
+          Name                = $manifest.Name
+          InternalName        = $manifest.InternalName
+          AssemblyVersion     = $version
+          Description         = $manifest.Description
+          Punchline           = $manifest.Punchline
+          ApplicableVersion   = "any"
+          RepoUrl             = $manifest.RepoUrl
+          IconUrl             = $manifest.IconUrl
+          Tags                = $manifest.Tags
+          DalamudApiLevel     = $manifest.DalamudApiLevel
+          LastUpdate          = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+          DownloadLinkInstall = $download
+          DownloadLinkUpdate  = $download
+          DownloadLinkTesting = $download
+        }
+        ConvertTo-Json @($entry) -Depth 5 | Set-Content pluginmaster.json -Encoding utf8
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add pluginmaster.json
+        git commit -m "Release $version"
+        git push

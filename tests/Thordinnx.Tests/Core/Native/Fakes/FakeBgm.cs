@@ -1,0 +1,16 @@
+using Thordinnx.Core.Native.Interfaces;
+
+namespace Thordinnx.Tests;
+
+internal sealed class FakeBgm(SimTimeline timeline) : IBgm
+{
+    public void Play(ushort bgmId, float secondsIn = 0f)
+        => timeline.Add("bgm", id: bgmId.ToString(), name: "BGM", detail: $"seconds_in={SimTimeline.F(secondsIn)}");
+    public void Switch(ushort bgmId) => timeline.Add("bgm", id: bgmId.ToString(), name: "BGM", detail: "switch");
+    public void Sync(float secondsIn) { }
+    public void Reset() { }
+    public void Tick(float deltaSeconds) { }
+    public void LogPosition(string label) { }
+
+    public void Dispose() { }
+}
