@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -29,7 +30,7 @@ jobs:
         mkdir site
         cp web/thordan-drill.html site/index.html
     - uses: actions/configure-pages@v5
-    - uses: actions/upload-pages-artifact@v3
+    - uses: actions/upload-pages-artifact@v4
       with:
         path: site
     - id: deployment
