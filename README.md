@@ -4,6 +4,8 @@
 
 ---
 
+**No game handy? [Try the web version in your browser](https://yousifalsaeed.github.io/thordinnx/).**
+
 Simulate King Thordan's phase client-side and practice it alone. Go to any Inn, open the plugin with `/thordinnx` (or `/tdx`), pick your role and start a pull. The arena loads around you with a full bot party that plays the LPDU strat, so you can learn your spot without waiting in Party Finder.
 
 **WARNING!!!**
@@ -63,7 +65,9 @@ All using the LPDU strat as run in Party Finder:
 
 ## Web version
 
-[`web/thordan-drill.html`](web/thordan-drill.html) is a browser version of the same drill. Open it in any browser, pick your spot and move with WASD. It needs no game client or plugin.
+**[Play the web version in your browser](https://yousifalsaeed.github.io/thordinnx/)**: the same drill, no game client or plugin needed. Pick your spot and move with WASD.
+
+Its source is [`web/thordan-drill.html`](web/thordan-drill.html).
 
 
 ## Known issues
