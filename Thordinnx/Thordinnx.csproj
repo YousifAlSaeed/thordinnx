@@ -3,7 +3,7 @@
 
   <PropertyGroup>
     <Authors>YousifAlSaeed</Authors>
-    <Version>0.1.0.0</Version>
+    <Version>0.1.0.1</Version>
     <Description>Practice DSR phase 2 (King Thordan) solo in an inn with a full bot party.</Description>
     <RootNamespace>Thordinnx</RootNamespace>
     <PackageProjectUrl>https://github.com/YousifAlSaeed/thordinnx</PackageProjectUrl>
