@@ -39,6 +39,7 @@ public sealed class DsrP2StrengthScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<DsrP2StrengthState>)AiStrats[idx]).Run(state, world);
 
+        world.Events.Add(0.00f, () => P2Floor.Apply(world));
         world.Events.Add(0.00f, SpawnActors);
         world.Events.Add(3.50f, () => thordan?.Cast(P2Ids.AscalonsMercyConcealed, animationLock: 2.1f));
         world.Events.Add(6.30f, AscalonsMercyConcealed);
@@ -88,7 +89,7 @@ public sealed class DsrP2StrengthScenario : IScenario
             NameId: BNpcNameId.KingThordan,
             Level: Level,
             Targetable: true,
-            Placement: new Placement(Vector3.Zero, 0f),
+            Placement: new Placement(Vector3.Zero, MathF.PI),
             InitialModeAttributeFlags: 0x10,
             LayoutId: LayoutId.KingThordanP5,
             Appearance: Appearance.KingThordan,
@@ -137,7 +138,7 @@ public sealed class DsrP2StrengthScenario : IScenario
 
     private void AscalonsMercyConcealed()
     {
-        var centre = thordan?.Placement() ?? new Placement(Vector3.Zero, 0f);
+        var centre = thordan?.Placement() ?? new Placement(Vector3.Zero, MathF.PI);
         foreach (var member in LivingMembers())
             thordan?.CastFromHelper(P2Actions.AscalonsMercyConcealedHit, at: centre.Face(member.Position));
     }
@@ -171,7 +172,7 @@ public sealed class DsrP2StrengthScenario : IScenario
 
     private void ThordanReturnsToTheMiddle()
     {
-        thordan?.TeleportTo(new Placement(Vector3.Zero, 0f));
+        thordan?.TeleportTo(new Placement(Vector3.Zero, MathF.PI));
         thordan?.PlayActionTimeline(ActionTimelineId.WarpEnd);
         thordan?.SetTargetable(true);
     }

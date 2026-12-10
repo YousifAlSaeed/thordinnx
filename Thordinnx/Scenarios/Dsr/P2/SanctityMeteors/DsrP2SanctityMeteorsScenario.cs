@@ -63,6 +63,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<DsrP2SanctityMeteorsState>)AiStrats[idx]).Run(state, world);
 
+        world.Events.Add(0.00f, () => P2Floor.Apply(world));
         world.Events.Add(0.00f, SpawnActors);
         world.Events.Add(0.50f, () => Appear([haumeric, noudenet, charibert]));
         world.Events.Add(1.00f, MarkPrey);

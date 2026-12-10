@@ -11,6 +11,7 @@ public sealed class DsrP2SanctityMeteorsSettingsWindow
         if (ImGui.Button("Auto")) Overrides.Pick.Clear();
         if (SettingsGrid.Begin("##dsrp2meteors"))
         {
+            P2Floor.Draw();
             SettingsGrid.PlayerRow("Prey (meteors):");
             if (ImGui.RadioButton("Auto##prey", Overrides.Pick.Mine == null)) Overrides.Pick.Mine = null;
             ImGui.SameLine();

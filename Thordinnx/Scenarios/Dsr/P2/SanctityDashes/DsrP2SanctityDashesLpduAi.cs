@@ -31,7 +31,7 @@ public sealed class DsrP2SanctityDashesLpduAi : IScenarioAi<DsrP2SanctityDashesS
         }
     }
 
-    private Vector2? SideOfThordan(PartyRole role) => At2(4f, Group(role) == 1 ? 180f : 0f) + Form(GroupIndex(role), 1f);
+    private Vector2? SideOfThordan(PartyRole role) => At2(4f, Group(role) == 1 ? 200f : 160f) + Form(GroupIndex(role), 1f);
 
     private Vector2? StepIntoTheSpentOrb(PartyRole role, float now)
     {

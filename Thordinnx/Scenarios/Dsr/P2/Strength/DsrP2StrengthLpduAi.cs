@@ -43,21 +43,21 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
 
     private static Vector2? MainTankInFrontPartyBehind(PartyRole role)
     {
-        if (role == PartyRole.MainTank) return At2(5f, 180f);
-        return At2(5f, Group(role) == 1 ? -12f : 12f) + Form(GroupIndex(role), 0.6f);
+        if (role == PartyRole.MainTank) return At2(5f, 0f);
+        return At2(5f, Group(role) == 1 ? 192f : 168f) + Form(GroupIndex(role), 0.6f);
     }
 
     private static Vector2? SidestepTheFirstMercy(PartyRole role)
     {
-        if (role == PartyRole.MainTank) return At2(5f, 215f);
-        return At2(5f, Group(role) == 1 ? -45f : 45f) + Form(GroupIndex(role), 0.4f);
+        if (role == PartyRole.MainTank) return At2(5f, 35f);
+        return At2(5f, Group(role) == 1 ? 225f : 135f) + Form(GroupIndex(role), 0.4f);
     }
 
     private static Vector2? LooseAroundThordan(PartyRole role) => role switch
     {
-        PartyRole.MainTank => At2(5f, 180f),
-        PartyRole.OffTank => At2(6f, 150f),
-        _ => At2(5.5f, Group(role) == 1 ? -15f : 15f) + Form(GroupIndex(role), 1f),
+        PartyRole.MainTank => At2(5f, 0f),
+        PartyRole.OffTank => At2(6f, 30f),
+        _ => At2(5.5f, Group(role) == 1 ? 195f : 165f) + Form(GroupIndex(role), 1f),
     };
 
     private float SafeLineEnd(PartyRole role) => Group(role) == 1 ? state.NumberBearing : state.LetterBearing;

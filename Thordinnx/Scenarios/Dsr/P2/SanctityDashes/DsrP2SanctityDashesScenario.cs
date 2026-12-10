@@ -38,6 +38,7 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<DsrP2SanctityDashesState>)AiStrats[idx]).Run(state, world);
 
+        world.Events.Add(0.00f, () => P2Floor.Apply(world));
         world.Events.Add(0.00f, SpawnActors);
         world.Events.Add(3.00f, () => thordan?.Cast(P2Ids.SanctityOfTheWard, animationLock: 3.1f));
         world.Events.Add(7.00f, () => thordan?.SetTargetable(false));
@@ -67,7 +68,7 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
             NameId: BNpcNameId.KingThordan,
             Level: Level,
             Targetable: true,
-            Placement: new Placement(Vector3.Zero, 0f),
+            Placement: new Placement(Vector3.Zero, MathF.PI),
             InitialModeAttributeFlags: 0x10,
             LayoutId: LayoutId.KingThordanP5,
             Appearance: Appearance.KingThordan,

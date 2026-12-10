@@ -12,6 +12,7 @@ public sealed class DsrP2StrengthSettingsWindow
         if (ImGui.Button("Auto")) ResetAll();
         if (SettingsGrid.Begin("##dsrp2strength"))
         {
+            P2Floor.Draw();
             SettingsGrid.Row("Safe line:");
             DrawChoices("line", ["A / 1", "B / 2", "C / 3", "D / 4"], [0, 1, 2, 3], Overrides.SafeLine, v => Overrides.SafeLine = v);
             SettingsGrid.Row("Thordan lands:");

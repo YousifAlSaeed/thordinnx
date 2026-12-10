@@ -42,6 +42,15 @@ public sealed class DsrP2UltimateEndScenario : IScenario
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new DsrP2UltimateEndAi()];
 
+    public void DrawSettings()
+    {
+        if (SettingsGrid.Begin("##dsrp2end"))
+        {
+            P2Floor.Draw();
+            SettingsGrid.End();
+        }
+    }
+
     public static readonly float[] BroadSwingCasts = [8.0f, 15.0f];
     public const float CastSeconds = 3.0f;
     public const float FirstSwing = 3.3f;
@@ -58,6 +67,7 @@ public sealed class DsrP2UltimateEndScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<DsrP2UltimateEndState>)AiStrats[idx]).Run(state, world);
 
+        world.Events.Add(0.00f, () => P2Floor.Apply(world));
         world.Events.Add(0.00f, SpawnThordan);
         world.Events.Add(3.00f, () => thordan?.Cast(P2Ids.UltimateEnd, animationLock: 2.1f));
         world.Events.Add(5.00f, () => thordan?.CastFromHelper(P2Actions.UltimateEnd));

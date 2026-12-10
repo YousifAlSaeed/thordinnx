@@ -12,6 +12,7 @@ public sealed class DsrP2SanctityDashesSettingsWindow
         if (ImGui.Button("Auto")) ResetAll();
         if (SettingsGrid.Begin("##dsrp2dashes"))
         {
+            P2Floor.Draw();
             SettingsGrid.Row("Ser Zephirin:");
             if (ImGui.RadioButton("Auto##zeph", Overrides.Zephirin == null)) Overrides.Zephirin = null;
             foreach (var d in Direction.All)
