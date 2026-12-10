@@ -9,8 +9,8 @@ public sealed class DsrZone : IZone
 {
     public static readonly DsrZone Instance = new();
     // The weather picks the arena: every phase's floor is in the one layout, each in an OB set shown
-    // only under its own weathers. With none set, the duty's own floor shows: the platform the knights and Thordan fight on (P2Floor can pick another).
-    public static readonly Phase P2 = new(Instance, "P2", null, DsrConstants.BgmId.AlternativeEnd,
+    // only under its own weathers. 45 shows King Thordan's round platform (P2Floor can pick another).
+    public static readonly Phase P2 = new(Instance, "P2", 45, DsrConstants.BgmId.AlternativeEnd,
         init: world => world.EnforceArenaBoundary(new CircleArena(DsrConstants.Geometry.ArenaRadius), "Went past the arena's edge."));
 
     public string Name => "Dragonsong's Reprise";

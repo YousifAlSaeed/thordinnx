@@ -61,7 +61,7 @@ All using the LPDU strat as run in Party Finder:
 * Drives their positions, cast bars, tethers and markers so mechanics play out in the arena.
 * Your fake party members are bots that do the mechanics correctly, so any death is a mistake to learn from. The death message tells you what went wrong.
 * Each scenario's settings let you force rolls: which line is safe, where Thordan or Ser Zephirin lands, and what you get (dive marker, sword, Prey).
-* The arena uses the duty's own floor, the platform the knights and Thordan fight on. If a patch ever shows a different phase's floor, each scenario's settings have an **Arena floor** choice to switch it.
+* The arena shows King Thordan's round platform. If a patch ever shows a different floor, each scenario's settings have an **Arena floor** choice to switch it.
 
 
 ## Web version

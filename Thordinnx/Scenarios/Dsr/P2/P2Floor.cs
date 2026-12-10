@@ -4,12 +4,12 @@ using Thordinnx.Core.SimObjects;
 namespace Thordinnx.Scenarios.Dsr.P2;
 
 // Which floor the arena shows. Every DSR phase's floor sits in the one layout and the weather picks
-// which is drawn; the duty's default is the platform the knights and Thordan fight on. The others
-// stay selectable in case a patch moves it. Shared by every P2 scenario.
+// which is drawn. The phase's own weather (45) shows King Thordan's platform; the others stay
+// selectable in case a patch moves it. Shared by every P2 scenario.
 public static class P2Floor
 {
-    private static readonly string[] Labels = ["Default", "Weather 44", "Weather 45", "Weather 48", "Weather 67"];
-    private static readonly byte?[] Weathers = [null, 44, 45, 48, 67];
+    private static readonly string[] Labels = ["Thordan (45)", "Weather 44", "Weather 48", "Weather 67"];
+    private static readonly byte?[] Weathers = [null, 44, 48, 67];
 
     public static int Selected { get; set; }
 
