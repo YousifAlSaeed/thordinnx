@@ -90,7 +90,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
 
     private void SpawnActors()
     {
-        haumeric = Knight(BNpcBaseId.SerCharibert, P2Ids.SerHaumericName, 0, Appearance.SerCharibert, At(3f, 300f));
+        haumeric = Knight(P2Ids.SerHaumericBase, P2Ids.SerHaumericName, 0, null, At(3f, 300f));
         noudenet = Knight(BNpcBaseId.SerNoudenet, BNpcNameId.SerNoudenet, LayoutId.SerNoudenet, Appearance.SerNoudenet, At(3f, 60f));
         charibert = Knight(BNpcBaseId.SerCharibert, BNpcNameId.SerCharibert, LayoutId.SerCharibert, Appearance.SerCharibert, At(3f, 180f));
         grinnaux = Knight(BNpcBaseId.SerGrinnaux, BNpcNameId.SerGrinnaux, LayoutId.SerGrinnaux, Appearance.SerGrinnaux, Vector3.Zero);

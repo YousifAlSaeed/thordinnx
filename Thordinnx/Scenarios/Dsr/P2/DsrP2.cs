@@ -54,6 +54,13 @@ public static class P2Ids
     public const uint SerHermenostName = 3640;
     public const uint SerHaumericName = 3643;
 
+    // Their own bodies. UNVERIFIED: their weapons; no spawn packet with their gear has been read, so
+    // they spawn with what the BNpc itself carries.
+    public const uint SerAdelphelBase = 12601;
+    public const uint SerJanlenouxBase = 12632;
+    public const uint SerHermenostBase = 12636;
+    public const uint SerHaumericBase = 12638;
+
     public const ushort HolyShieldBashTether = TetherId.SpiralPierce;
     public const uint PreyMarker = 375;
     public const uint SwordOne = LockonId.FirstInLine;

@@ -73,7 +73,7 @@ Its source is [`web/thordan-drill.html`](web/thordan-drill.html).
 
 ## Known issues
 
-* Ser Adelphel, Ser Janlenoux, Ser Hermenost and Ser Haumeric use other knights' models under their own names.
+* Ser Adelphel, Ser Janlenoux, Ser Hermenost and Ser Haumeric use their own models but may be missing their weapons.
 * Brightorbs, the fire and ice puddles and the Dimensional Collapse puddles use stand-in telegraphs; their sizes follow the strat, not a capture of the fight.
 * Visuals should be close to the fight, but damage snapshot timings are best guesses.
 * Solo only; the multiplayer lobby has no P2 scenario that supports it.

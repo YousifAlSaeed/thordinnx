@@ -74,9 +74,8 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
             Appearance: Appearance.KingThordan,
             AnimationState: 0x11));
         zephirin = Knight(BNpcBaseId.SerZephirin, BNpcNameId.SerZephirin, LayoutId.SerZephirin, Appearance.SerZephirin);
-        // Placeholder models: the paladins wear other knights' bodies under their own names.
-        adelphel = Knight(BNpcBaseId.SerCharibert, P2Ids.SerAdelphelName, 0, Appearance.SerCharibert);
-        janlenoux = Knight(BNpcBaseId.SerGrinnaux, P2Ids.SerJanlenouxName, 0, Appearance.SerGrinnaux);
+        adelphel = Knight(P2Ids.SerAdelphelBase, P2Ids.SerAdelphelName, 0, null);
+        janlenoux = Knight(P2Ids.SerJanlenouxBase, P2Ids.SerJanlenouxName, 0, null);
     }
 
     private SimEnemy? Knight(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance)

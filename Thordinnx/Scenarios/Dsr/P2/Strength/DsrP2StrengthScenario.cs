@@ -98,10 +98,9 @@ public sealed class DsrP2StrengthScenario : IScenario
         vellguine = Knight(BNpcBaseId.SerVellguine, BNpcNameId.SerVellguine, LayoutId.SerVellguine, Appearance.SerVellguine);
         paulecrain = Knight(BNpcBaseId.SerPaulecrain, BNpcNameId.SerPaulecrain, LayoutId.SerPaulecrain, Appearance.SerPaulecrain);
         guerrique = Knight(BNpcBaseId.SerGuerrique, BNpcNameId.SerGuerrique, LayoutId.SerGuerrique, Appearance.SerGuerrique);
-        // Placeholder models: the paladins and Ser Hermenost wear other knights' bodies under their own names.
-        adelphel = Knight(BNpcBaseId.SerCharibert, P2Ids.SerAdelphelName, 0, Appearance.SerCharibert);
-        janlenoux = Knight(BNpcBaseId.SerGrinnaux, P2Ids.SerJanlenouxName, 0, Appearance.SerGrinnaux);
-        hermenost = Knight(BNpcBaseId.SerNoudenet, P2Ids.SerHermenostName, 0, Appearance.SerNoudenet);
+        adelphel = Knight(P2Ids.SerAdelphelBase, P2Ids.SerAdelphelName, 0, null);
+        janlenoux = Knight(P2Ids.SerJanlenouxBase, P2Ids.SerJanlenouxName, 0, null);
+        hermenost = Knight(P2Ids.SerHermenostBase, P2Ids.SerHermenostName, 0, null);
     }
 
     private SimEnemy? Knight(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance)
