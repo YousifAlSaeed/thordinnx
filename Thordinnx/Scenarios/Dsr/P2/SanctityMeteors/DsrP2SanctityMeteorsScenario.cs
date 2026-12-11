@@ -85,7 +85,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         noudenet = Knight(BNpcBaseId.SerNoudenet, BNpcNameId.SerNoudenet, LayoutId.SerNoudenet, Appearance.SerNoudenet, At(3f, 60f));
         charibert = Knight(BNpcBaseId.SerCharibert, BNpcNameId.SerCharibert, LayoutId.SerCharibert, Appearance.SerCharibert, At(3f, 180f));
         grinnaux = Knight(BNpcBaseId.SerGrinnaux, BNpcNameId.SerGrinnaux, LayoutId.SerGrinnaux, Appearance.SerGrinnaux, Vector3.Zero);
-        hermenost = Knight(P2Ids.SerHermenostBase, P2Ids.SerHermenostName, 0, null, At(6f, 180f));
+        hermenost = Knight(P2Ids.SerHermenostBase, P2Ids.SerHermenostName, 0, P2Appearance.SerHermenost, At(6f, 180f));
     }
 
     private SimEnemy? Knight(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance, Vector3 at)

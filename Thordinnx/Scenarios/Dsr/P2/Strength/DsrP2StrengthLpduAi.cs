@@ -22,6 +22,7 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
         state = stateParam;
         world = worldParam;
         diveSpots = new();
+        pastThePaladins.Clear();
         var ai = new AiManager(world);
 
         ai.Move(0.30f, () => ByRole(MainTankInFrontPartyBehind));
@@ -33,7 +34,9 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
         ai.Move(41.50f, () => ByRole(role => NearGuerrique(role) ? null : StackInsideTheRings(role)), jitter: 0.05f);
         ai.Move(42.95f, () => ByRole(SidestepTheSecondMercy), jitter: 0.1f);
         ai.Move(44.80f, () => ByRole(StackersUnderThordan), jitter: 0.1f);
-        ai.Move(45.50f, () => ByRole(DiversTakeAFreeSpot), jitter: 0.1f);
+        ai.Move(45.50f, () => ByRole(DiversHeadBehind), jitter: 0.1f);
+        for (var t = 49.30f; t < 52.6f; t += 0.25f)
+            ai.Move(t, () => ByRole(DiversTakeAFreeSpot), jitter: 0f);
         ai.Move(46.00f, () => ByRole(TanksWaitByThePaladins), jitter: 0f);
         for (var t = 49.05f; t < 51.4f; t += 0.25f)
         {
@@ -106,29 +109,45 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
         return stack + step + Form(GroupIndex(role), 0.4f);
     }
 
-    private Vector2? TanksWaitByThePaladins(PartyRole role) => role switch
+    // Each tank owns the paladin on its side (MT the one at Thordan -120, OT +120) and waits on the
+    // line that paladin's tether will take to the stack, a few steps from the paladin, so it holds the
+    // tether from the start and nobody walking out to a dive spot can cross it.
+    private float Side(PartyRole role) => role == PartyRole.MainTank ? -1f : 1f;
+
+    private Vector2? TanksWaitByThePaladins(PartyRole role)
     {
-        PartyRole.MainTank => At2(4f, state.Thordan),
-        PartyRole.OffTank => At2(6.5f, state.Thordan),
-        _ => null,
-    };
+        if (!IsTank(role)) return null;
+        var paladin = At2(10f, state.Thordan + Side(role) * 120f);
+        return Vector2.Lerp(paladin, At2(19f, state.Thordan), 0.25f);
+    }
 
     private Vector2? TanksTakeTheTethers(PartyRole role, bool goOut)
     {
         if (!IsTank(role)) return null;
         var tethers = world.Children.OfType<SimTether>().Where(t => t.TetherId == P2Ids.HolyShieldBashTether && t.IsActive).ToList();
         var me = world.Party.Get(role);
-        if (tethers.Any(t => t.B == me)) return goOut ? TankWallSpot(role) : null;
-        var loose = tethers.Where(t => t.B is ISimPartyMember holder && !IsTank(holder.Role)).ToList();
-        var otherTankChasing = role == PartyRole.OffTank && !tethers.Any(t => t.B == world.Party.Get(PartyRole.MainTank)) && loose.Count == 1;
-        if (loose.Count == 0 || otherTankChasing) return goOut ? TankWallSpot(role) : null;
-        var chase = loose[role == PartyRole.MainTank || loose.Count == 1 ? 0 : 1];
-        if (chase.A is not { } paladin || chase.B is not { } holder) return TankWallSpot(role);
-        var between = Vector3.Lerp(paladin.Position, holder.Position, Math.Min(0.6f, 2.5f / MathF.Max(2.5f, Vector3.Distance(paladin.Position, holder.Position))));
-        return new Vector2(between.X, between.Z);
+        if (tethers.Any(t => t.B == me)) return TankWallSpot(role);
+        var mine = At2(10f, state.Thordan + Side(role) * 120f);
+        var chase = tethers.Where(t => t.A is { } a && t.B is ISimPartyMember holder && !IsTank(holder.Role))
+            .OrderBy(t => Vector2.Distance(new Vector2(t.A!.Position.X, t.A.Position.Z), mine)).FirstOrDefault();
+        if (chase?.A is not { } paladin || chase.B is not { } held) return goOut ? TankWallSpot(role) : null;
+        var p = new Vector2(paladin.Position.X, paladin.Position.Z);
+        var h = new Vector2(held.Position.X, held.Position.Z);
+        var length = MathF.Max(0.1f, Vector2.Distance(p, h));
+        // Near the stack end, unless a diver picked it up on the way out: then near the paladin, clear
+        // of where the dragoon will land.
+        var heldByDiver = held is ISimPartyMember m && state.IsDiver(m.Role);
+        var onLine = heldByDiver
+            ? Vector2.Lerp(p, h, MathF.Min(0.5f, 2.5f / length))
+            : Vector2.Lerp(h, p, MathF.Min(0.5f, 2.5f / length));
+        // Aim a step past the line: walking up to it from one side never crosses it.
+        var here = new Vector2(me!.Position.X, me.Position.Z);
+        var across = Vector2.Normalize(new Vector2(-(h - p).Y, (h - p).X));
+        if (Vector2.Dot(here - onLine, across) > 0f) across = -across;
+        return onLine + across * 1.2f;
     }
 
-    private Vector2 TankWallSpot(PartyRole role) => At2(Wall, state.Thordan + (role == PartyRole.MainTank ? -16f : 16f));
+    private Vector2 TankWallSpot(PartyRole role) => At2(Wall, state.Thordan + Side(role) * 16f);
 
     private Vector2? StackersUnderThordan(PartyRole role)
     {
@@ -140,7 +159,26 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
     {
         if (!state.IsDiver(role)) return null;
         if (diveSpots.Count == 0) DealDiveSpots();
+        if (!pastThePaladins.Contains(role))
+        {
+            var waypoint = DiversHeadBehind(role)!.Value;
+            if (world.Party.Get(role) is { } m && Vector2.Distance(new Vector2(m.Position.X, m.Position.Z), waypoint) > 1.5f) return waypoint;
+            pastThePaladins.Add(role);
+        }
         return At2(20.5f, diveSpots[role]);
+    }
+
+    // Out through the back of the arena, behind the paladins, so the walk to the wall never cuts
+    // across a tether running from a paladin to the stack.
+    private readonly HashSet<PartyRole> pastThePaladins = [];
+
+    private Vector2? DiversHeadBehind(PartyRole role)
+    {
+        if (!state.IsDiver(role)) return null;
+        if (diveSpots.Count == 0) DealDiveSpots();
+        var offset = Norm(diveSpots[role] - state.Thordan);
+        var behind = MathF.Abs(offset - 180f) < 30f ? 180f : offset < 180f ? 140f : -140f;
+        return At2(14f, state.Thordan + behind);
     }
 
     private void DealDiveSpots()
@@ -148,8 +186,21 @@ public sealed class DsrP2StrengthLpduAi : IScenarioAi<DsrP2StrengthState>
         var spots = world.Stream("p2-dive-spots").Shuffle(new[] { state.Thordan + 105f, state.Thordan + 180f, state.Thordan - 105f }).ToList();
         var human = state.Divers.Where(r => !world.Party.IsBotDriven(world.Party.Get(r)!)).ToList();
         var bots = state.Divers.Except(human).ToList();
-        for (var i = 0; i < bots.Count; i++) diveSpots[bots[i]] = spots[i];
-        for (var i = 0; i < human.Count; i++) diveSpots[human[i]] = spots[bots.Count + i];
+        // You get a random spot; the bots split the rest the way a PF does, each to whichever leaves
+        // the least walking, so nobody crosses the arena through a paladin's tether.
+        for (var i = 0; i < human.Count; i++) diveSpots[human[i]] = spots[i];
+        var left = spots.Skip(human.Count).ToList();
+        var best = Permutations(left).OrderBy(order => bots.Select((r, i) =>
+            world.Party.Get(r) is { } m ? Vector2.Distance(new Vector2(m.Position.X, m.Position.Z), At2(20.5f, order[i])) : 0f).Sum()).First();
+        for (var i = 0; i < bots.Count; i++) diveSpots[bots[i]] = best[i];
+    }
+
+    private static IEnumerable<List<float>> Permutations(List<float> items)
+    {
+        if (items.Count <= 1) { yield return items; yield break; }
+        for (var i = 0; i < items.Count; i++)
+            foreach (var rest in Permutations(items.Where((_, j) => j != i).ToList()))
+                yield return [items[i], .. rest];
     }
 
     private Vector2? TakeYourTower(PartyRole role)

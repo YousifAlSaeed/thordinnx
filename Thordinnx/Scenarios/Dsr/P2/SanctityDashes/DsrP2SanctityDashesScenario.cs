@@ -75,8 +75,8 @@ public sealed class DsrP2SanctityDashesScenario : IScenario
             Appearance: Appearance.KingThordan,
             AnimationState: 0x11));
         zephirin = Knight(BNpcBaseId.SerZephirin, BNpcNameId.SerZephirin, LayoutId.SerZephirin, Appearance.SerZephirin);
-        adelphel = Knight(P2Ids.SerAdelphelBase, P2Ids.SerAdelphelName, 0, null);
-        janlenoux = Knight(P2Ids.SerJanlenouxBase, P2Ids.SerJanlenouxName, 0, null);
+        adelphel = Knight(P2Ids.SerAdelphelBase, P2Ids.SerAdelphelName, 0, P2Appearance.SerAdelphel);
+        janlenoux = Knight(P2Ids.SerJanlenouxBase, P2Ids.SerJanlenouxName, 0, P2Appearance.SerJanlenoux);
     }
 
     private SimEnemy? Knight(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance)

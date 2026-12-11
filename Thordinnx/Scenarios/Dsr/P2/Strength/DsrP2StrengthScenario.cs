@@ -62,8 +62,9 @@ public sealed class DsrP2StrengthScenario : IScenario
         world.Events.Add(41.05f, () => HeavyImpactRing(1));
         world.Events.Add(42.84f, AscalonsMercyConcealed);
         world.Events.Add(42.93f, () => HeavyImpactRing(2));
-        world.Events.Add(44.40f, ThordanLeapsToTheWall);
-        world.Events.Add(44.50f, KnightsForTheSecondHalf);
+        world.Events.Add(39.87f, KnightsForTheSecondHalf);
+        world.Events.Add(44.50f, SendTheDragoonsAway);
+        world.Events.Add(45.50f, ThordanLeapsToTheWall);
         world.Events.Add(44.71f, MarkDivers);
         world.Events.Add(44.80f, DimensionalCollapse);
         world.Events.Add(44.80f, () => HeavyImpactRing(3));
@@ -100,9 +101,9 @@ public sealed class DsrP2StrengthScenario : IScenario
         vellguine = Knight(BNpcBaseId.SerVellguine, BNpcNameId.SerVellguine, LayoutId.SerVellguine, Appearance.SerVellguine);
         paulecrain = Knight(BNpcBaseId.SerPaulecrain, BNpcNameId.SerPaulecrain, LayoutId.SerPaulecrain, Appearance.SerPaulecrain);
         guerrique = Knight(BNpcBaseId.SerGuerrique, BNpcNameId.SerGuerrique, LayoutId.SerGuerrique, Appearance.SerGuerrique);
-        adelphel = Knight(P2Ids.SerAdelphelBase, P2Ids.SerAdelphelName, 0, null);
-        janlenoux = Knight(P2Ids.SerJanlenouxBase, P2Ids.SerJanlenouxName, 0, null);
-        hermenost = Knight(P2Ids.SerHermenostBase, P2Ids.SerHermenostName, 0, null);
+        adelphel = Knight(P2Ids.SerAdelphelBase, P2Ids.SerAdelphelName, 0, P2Appearance.SerAdelphel);
+        janlenoux = Knight(P2Ids.SerJanlenouxBase, P2Ids.SerJanlenouxName, 0, P2Appearance.SerJanlenoux);
+        hermenost = Knight(P2Ids.SerHermenostBase, P2Ids.SerHermenostName, 0, P2Appearance.SerHermenost);
     }
 
     private SimEnemy? Knight(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance)
@@ -185,11 +186,17 @@ public sealed class DsrP2StrengthScenario : IScenario
         thordan?.PlayActionTimeline(ActionTimelineId.WarpEnd);
     }
 
+    // With the second Mercy, before Thordan moves: Ser Hermenost 23y out opposite where Thordan will
+    // land, the two paladins 10y out at 120° either side of that spot, all facing the middle.
     private void KnightsForTheSecondHalf()
     {
-        Appear(adelphel, At(2.6f, state.Thordan + 150f), At(10f, state.Thordan));
-        Appear(janlenoux, At(2.6f, state.Thordan + 210f), At(10f, state.Thordan));
-        Appear(hermenost, At(4f, state.Thordan + 180f), Vector3.Zero);
+        Appear(adelphel, At(10f, state.AdelphelBearing), Vector3.Zero);
+        Appear(janlenoux, At(10f, state.JanlenouxBearing), Vector3.Zero);
+        Appear(hermenost, At(23f, state.Thordan + 180f), Vector3.Zero);
+    }
+
+    private void SendTheDragoonsAway()
+    {
         var dragoons = new[] { ignasse, vellguine, paulecrain };
         for (var i = 0; i < dragoons.Length; i++)
             dragoons[i]?.TeleportTo(new Placement(new Vector3(0f, 0f, -40f), 0f));

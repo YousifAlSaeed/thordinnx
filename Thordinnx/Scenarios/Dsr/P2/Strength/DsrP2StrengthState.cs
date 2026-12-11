@@ -45,7 +45,14 @@ public sealed class DsrP2StrengthState
         TetherSeeds = [seeds[0], seeds[1]];
         Rage = rng.NextObj(Stackers.ToArray());
         Guerrique = rng.Next(4) * 90f;
+        PaladinsSwapped = rng.NextBool();
     }
+
+    // The paladins stand 10y out at 120° either side of Thordan's landing spot; which one takes which
+    // side changes pull to pull.
+    public bool PaladinsSwapped { get; }
+    public float AdelphelBearing => P2Geo.Norm(Thordan + (PaladinsSwapped ? -120f : 120f));
+    public float JanlenouxBearing => P2Geo.Norm(Thordan + (PaladinsSwapped ? 120f : -120f));
 
     public float LetterBearing => SafeLine * 45f;
     public float NumberBearing => P2Geo.Norm(SafeLine * 45f + 180f);

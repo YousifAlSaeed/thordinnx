@@ -54,8 +54,7 @@ public static class P2Ids
     public const uint SerHermenostName = 3640;
     public const uint SerHaumericName = 3643;
 
-    // Their own bodies. UNVERIFIED: their weapons; no spawn packet with their gear has been read, so
-    // they spawn with what the BNpc itself carries.
+    // Their own bodies. Their gear is in P2Appearance: these models draw nothing without it.
     public const uint SerAdelphelBase = 12601;
     public const uint SerJanlenouxBase = 12632;
     public const uint SerHermenostBase = 12636;
@@ -77,6 +76,15 @@ public static class P2Ids
     public const uint BrightsphereName = 4385;
     public const uint HolyCometBase = 12591;
     public const uint HolyCometName = 11321;
+}
+
+// The gear each knight's BNpc row carries (NpcEquip), as the spawn packet sends it.
+public static class P2Appearance
+{
+    public static readonly NpcAppearance SerAdelphel = new(MainHand: 0x4003700C9, OffHand: 0x4001F0065, Equipment: [0x20001, 0x20001, 0x0, 0x20001]);
+    public static readonly NpcAppearance SerJanlenoux = new(MainHand: 0x4003900C9, OffHand: 0x4001F0065, Equipment: [0x30001, 0x30001, 0x0, 0x30001]);
+    public static readonly NpcAppearance SerHermenost = new(MainHand: 0x400150191, Equipment: [0x20002, 0x20002, 0x0, 0x50001]);
+    public static readonly NpcAppearance SerHaumeric = new(MainHand: 0x300240321, Equipment: [0x20004, 0x20004, 0x0, 0xB0001]);
 }
 
 public static class P2Actions
