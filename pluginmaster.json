@@ -3,7 +3,7 @@
     "Author": "YousifAlSaeed",
     "Name": "Thordinnx",
     "InternalName": "Thordinnx",
-    "AssemblyVersion": "0.2.0.0",
+    "AssemblyVersion": "0.2.1.0",
     "Description": "Loads the King Thordan arena client-side from any inn, with a full bot party running the LPDU strat. Pick your role and practice Strength of the Ward, both halves of Sanctity of the Ward, and Ultimate End.",
     "Punchline": "Practice DSR phase 2 solo. Go to an inn and start a pull.",
     "ApplicableVersion": "any",
@@ -19,9 +19,9 @@
       "simulator"
     ],
     "DalamudApiLevel": 15,
-    "LastUpdate": 1796941713,
-    "DownloadLinkInstall": "https://github.com/YousifAlSaeed/thordinnx/releases/download/v0.2.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/YousifAlSaeed/thordinnx/releases/download/v0.2.0.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/YousifAlSaeed/thordinnx/releases/download/v0.2.0.0/latest.zip"
+    "LastUpdate": 1796992550,
+    "DownloadLinkInstall": "https://github.com/YousifAlSaeed/thordinnx/releases/download/v0.2.1.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/YousifAlSaeed/thordinnx/releases/download/v0.2.1.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/YousifAlSaeed/thordinnx/releases/download/v0.2.1.0/latest.zip"
   }
 ]
