@@ -74,7 +74,7 @@ Its source is [`web/thordan-drill.html`](web/thordan-drill.html).
 ## Known issues
 
 * Timings, positions, markers, tethers and objects for Strength of the Ward and Sanctity of the Ward come from real pulls. Ultimate End and Broad Swing have not been captured yet and are still approximate.
-* Still stand-ins: the final size of the Dimensional Collapse puddles, the look and reach of the fire and ice puddles, the inner edge of the Heavens' Stake donut, and how close two meteors must land to cause Holy Impact.
+* Still stand-ins: the final size of the Dimensional Collapse puddles, the look of the fire and ice puddles, and the inner edge of the Heavens' Stake donut.
 * Damage snapshot timings are best guesses.
 * Solo only; the multiplayer lobby has no P2 scenario that supports it.
 

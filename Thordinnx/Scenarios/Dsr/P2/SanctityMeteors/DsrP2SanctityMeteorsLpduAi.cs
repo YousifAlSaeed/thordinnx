@@ -14,7 +14,8 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
     public string Name => "LPDU: pairs on cardinals, meteor role out, Prey clockwise";
 
     private const float PairRadius = 10f;
-    private const float RunWall = 18.3f;
+    // Out past the fire puddles' 7y reach where the run crosses an intercardinal, as real Prey runs do.
+    private const float RunWall = 19.6f;
 
     private DsrP2SanctityMeteorsState state = null!;
     private Dictionary<PartyRole, TowerSpot> first = new();
@@ -83,7 +84,9 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
         return At2(PairRadius, c) + At2(0.6f, c + (IsSupport(role) ? 90f : -90f));
     }
 
-    private Vector2? StandInYourFirstTower(PartyRole role) => At2(first[role].Radius, first[role].Bearing);
+    // Inner towers from their inside edge and outer ones from their outside edge, clear of the fire.
+    private Vector2? StandInYourFirstTower(PartyRole role) =>
+        At2(first[role].Radius < 10f ? 3.6f : 19.5f, first[role].Bearing);
 
     private float FinalCardinal(PartyRole prey) => state.Cardinal[prey] == 0f ? 180f : 0f;
 
@@ -113,7 +116,7 @@ public sealed class DsrP2SanctityMeteorsLpduAi : IScenarioAi<DsrP2SanctityMeteor
         var from = first[role].Bearing;
         var turn = ((SecondTower(role) - from) % 360f + 540f) % 360f - 180f;
         var walked = MathF.Min(MathF.Abs(turn), (now - 15.6f + 0.6f) * 16f);
-        return At2(DsrP2SanctityMeteorsState.OuterRadius, from + MathF.Sign(turn) * walked);
+        return At2(RunWall, from + MathF.Sign(turn) * walked);
     }
 
     private Vector2? InsideReadyToRideTheKnockback(PartyRole role) =>

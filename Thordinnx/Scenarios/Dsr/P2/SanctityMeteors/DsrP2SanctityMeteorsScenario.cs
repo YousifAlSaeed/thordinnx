@@ -28,11 +28,18 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
     public object SettingsOverrides => settingsWindow.Overrides;
     private readonly DsrP2SanctityMeteorsSettingsWindow settingsWindow = new();
 
-    // UNVERIFIED: both reaches. The fire puddle must be under 6y: inner towers stand 6y from it.
-    private const float FireReach = 3.5f;
-    private const float IceReach = 3.5f;
-    public const float MeteorGap = 5f;
-    public static readonly float[] MeteorDrops = [13.90f, 15.25f, 16.65f, 18.00f, 19.40f, 20.80f, 22.20f];
+    // From captured pulls: Burns lands up to 7y from a fire puddle's centre and Frostbite up to
+    // about 6y from an ice one, the ice about 2.3s after Hiemal Storm hits.
+    private const float FireReach = 7f;
+    private const float IceReach = 6f;
+    private const float IceForms = 2.3f;
+    // The earliest Burns seen came 2s after the fire hit.
+    private const float FireForms = 1.9f;
+    // Two meteors 4.1y apart set off Holy Impact, 5.2y apart did not. Both go off together about
+    // 2.9s after the second one lands, each having gone off as an ordinary Holy Comet first.
+    public const float MeteorGap = 4.6f;
+    private const float ImpactAfter = 2.9f;
+    public static readonly float[] MeteorDrops = [13.85f, 15.15f, 16.60f, 17.90f, 19.40f, 20.70f, 22.30f];
     // The puddles fade before the second towers, so the inside players can ride the knockback.
     private const float PuddlesLast = 10.5f;
     private static readonly float[] Intercardinals = [45f, 135f, 225f, 315f];
@@ -41,7 +48,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
     private DsrP2SanctityMeteorsState state = null!;
     private SimEnemy? haumeric, noudenet, charibert, grinnaux, hermenost;
     private readonly List<(Vector3 At, float Reach, string Why)> puddles = new();
-    private readonly List<Vector3> meteors = new();
+    private readonly List<(Vector3 Spot, SimEnemy? Comet)> meteors = new();
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
@@ -141,7 +148,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
                 world.Events.Add(0.6f, () =>
                 {
                     LayPuddle(EObjId.WingsOfSalvationPuddle, spot);
-                    world.Events.Add(1.0f, () => puddles.Add((spot, IceReach, "stood in an ice puddle (Frostbite); leave your pair's ice spot as it drops")));
+                    world.Events.Add(IceForms - 0.6f, () => puddles.Add((spot, IceReach, "stood in an ice puddle (Frostbite); leave your pair's ice spot as it drops")));
                 });
             }
     }
@@ -152,7 +159,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         {
             var spot = At(12f, bearing);
             LayPuddle(EObjId.LiquidHeavenPuddle, spot);
-            world.Events.Add(0.4f, () => puddles.Add((spot, FireReach, "stood in a fire puddle (Burns); path around the intercardinals")));
+            world.Events.Add(FireForms, () => puddles.Add((spot, FireReach, "stood in a fire puddle (Burns); path around the intercardinals")));
         }
     }
 
@@ -192,19 +199,22 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         {
             if (Living(role) is not { } prey) continue;
             var spot = prey.Position with { Y = 0f };
-            var tooClose = meteors.Any(m => Vector3.Distance(m, spot) < MeteorGap);
-            meteors.Add(spot);
+            var touching = meteors.Where(m => Vector3.Distance(m.Spot, spot) < MeteorGap).Select(m => m.Comet).ToList();
+
             var comet = world.SpawnEnemy(new EnemySpawnConfig(
                 BNpcBaseId: P2Ids.HolyCometBase,
                 NameId: P2Ids.HolyCometName,
                 Level: Level,
                 EnemyList: EnemyListMode.Never,
                 Placement: new Placement(spot, 0f)));
-            world.Events.Add(0.5f, () =>
-            {
-                if (tooClose) comet?.Cast(P2Actions.HolyImpact);
-                else comet?.Cast(P2Actions.HolyComet);
-            });
+            meteors.Add((spot, comet));
+            world.Events.Add(0.5f, () => comet?.Cast(P2Actions.HolyComet));
+            if (touching.Count > 0)
+                world.Events.Add(ImpactAfter, () =>
+                {
+                    comet?.Cast(P2Actions.HolyImpact);
+                    foreach (var older in touching) older?.Cast(P2Actions.HolyImpact);
+                });
         }
     }
 
