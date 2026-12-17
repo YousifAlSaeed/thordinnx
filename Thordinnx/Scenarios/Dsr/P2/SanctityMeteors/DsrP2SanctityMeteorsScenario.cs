@@ -42,6 +42,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
     public static readonly float[] MeteorDrops = [13.85f, 15.15f, 16.60f, 17.90f, 19.40f, 20.70f, 22.30f];
     // The puddles fade before the second towers, so the inside players can ride the knockback.
     private const float PuddlesLast = 10.5f;
+    private const float PuddlesGone = 19.40f;
     private static readonly float[] Intercardinals = [45f, 135f, 225f, 315f];
 
     private SimWorld world = null!;
@@ -76,7 +77,7 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         world.Events.Add(15.40f, () => hermenost?.Cast(P2Ids.SanctityConvictionSecond, animationLock: 2.1f));
         world.Events.Add(15.40f, SecondTowers);
         world.Events.Add(18.50f, () => Appear([grinnaux]));
-        world.Events.Add(19.40f, () => puddles.Clear());
+        world.Events.Add(PuddlesGone, () => puddles.Clear());
         world.Events.Add(19.46f, () => grinnaux?.Cast(P2Actions.FaithUnmoving));
         world.Events.Add(28.00f, () => Leave([haumeric, noudenet, charibert, grinnaux, hermenost]));
     }
@@ -148,6 +149,8 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
                 world.Events.Add(0.6f, () =>
                 {
                     LayPuddle(EObjId.WingsOfSalvationPuddle, spot);
+                    // After Heavens' Stake's helpers are free again, still a second before it hurts.
+                    world.Events.Add(0.8f, () => ShowReach(haumeric, P2Ids.CircleSix, spot));
                     world.Events.Add(IceForms - 0.6f, () => puddles.Add((spot, IceReach, "stood in an ice puddle (Frostbite); leave your pair's ice spot as it drops")));
                 });
             }
@@ -159,14 +162,24 @@ public sealed class DsrP2SanctityMeteorsScenario : IScenario
         {
             var spot = At(12f, bearing);
             LayPuddle(EObjId.LiquidHeavenPuddle, spot);
+            ShowReach(charibert, P2Ids.HeavensStakeFire, spot);
             world.Events.Add(FireForms, () => puddles.Add((spot, FireReach, "stood in a fire puddle (Burns); path around the intercardinals")));
         }
+    }
+
+    // The puddle models are smaller than what hurts; this circle is the real reach (7y fire, 6y ice)
+    // and lasts until the puddles go at 19.4s.
+    private void ShowReach(SimEnemy? owner, uint circleActionId, Vector3 spot)
+    {
+        var seconds = PuddlesGone - world.Events.Elapsed;
+        if (seconds > 0.5f) owner?.CastFromHelper(P2Actions.PuddleReach(circleActionId, seconds), at: new Placement(spot, 0f));
     }
 
     // Stand-in looks: DSR's own ground puddles from later in the fight.
     private void LayPuddle(uint eobj, Vector3 spot)
     {
-        var index = (uint)world.Children.OfType<SimEventObject>().Count();
+        // Numbered per kind: each puddle kind only draws in its own first few slots.
+        var index = (uint)world.Children.OfType<SimEventObject>().Count(o => o.EObjRowId == eobj);
         if (world.SpawnEventObject(new EventObjectSpawnConfig
             {
                 EObjId = eobj,

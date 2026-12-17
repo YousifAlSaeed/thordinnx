@@ -147,6 +147,13 @@ public static class P2Actions
         DeathExplanation = "The Dragon's Rage had too few under it; unmarked non-tanks stack under Thordan",
     };
 
+    // A red circle of an action's own size, cast for as long as a puddle lasts so you can see its
+    // real reach. Does nothing when the bar ends.
+    public static EnemyAction PuddleReach(uint circleActionId, float seconds) => new(circleActionId)
+    {
+        Cast = new() { AnimationLock = 0.1f, CastSecondsOverride = seconds },
+    };
+
     public static readonly EnemyAction HolyShieldBash = new(P2Ids.HolyShieldBash)
     {
         Cast = new() { AnimationLock = 2.1f },
